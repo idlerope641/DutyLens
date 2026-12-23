@@ -183,14 +183,16 @@
      it opened from. Where that is not true, wait for one tap instead of
      throwing the prompt up by itself on every load. */
   async function cameraAlreadyAllowed() {
-    if (window.navigator.standalone) return true;      // opened from the Home Screen
-    if (wasAllowedBefore()) return true;               // allowed here before
+    // Ask the browser first: if it says the camera is already granted, starting
+    // silently costs nothing. Anything else waits for a tap, which keeps the
+    // permission prompt off the screen at launch — from the Home Screen too,
+    // where iOS re-asks often enough that auto-starting just looks like a nag.
     try {
       const status = await navigator.permissions.query({ name: 'camera' });
-      return status.state === 'granted';
-    } catch {
-      return false;
-    }
+      if (status.state === 'granted') return true;
+      if (status.state === 'denied') return false;
+    } catch { /* older Safari has no camera entry */ }
+    return false;
   }
 
   function askToStart() {
