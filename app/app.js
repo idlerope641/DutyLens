@@ -19,6 +19,7 @@
     start: document.getElementById('startCamera'),
     startOverlay: document.getElementById('startOverlay'),
     captureInput: document.getElementById('captureInput'),
+    clipInput: document.getElementById('clipInput'),
     sheetBackdrop: document.getElementById('sheetBackdrop'),
     liveToggle: document.getElementById('liveToggle'),
     hud: document.getElementById('hud'),
@@ -651,8 +652,12 @@
     // Default: hand the framing to iOS's own camera sheet. No permission
     // prompt, no camera light left on. The in-page preview stays available
     // behind the Live preview switch.
-    if (mode === 'video' || livePreview) { shoot(); return; }
-    el.captureInput.click();
+    if (!livePreview) {
+      if (mode === 'video') el.clipInput.click();
+      else el.captureInput.click();
+      return;
+    }
+    shoot();
   });
 
   el.captureInput.addEventListener('change', async () => {
@@ -667,6 +672,20 @@
       toast(`Saved · ${photos.length} in library`);
     } catch {
       toast('Could not save shot');
+    }
+  });
+
+  el.clipInput.addEventListener('change', async () => {
+    const file = el.clipInput.files && el.clipInput.files[0];
+    el.clipInput.value = '';
+    if (!file) return;
+    try {
+      await addItem(file, 'video');
+      paintPeek();
+      buzz(12);
+      toast(`Saved · ${photos.length} in library`);
+    } catch {
+      toast('Could not save clip');
     }
   });
 
@@ -692,7 +711,11 @@
   el.video.addEventListener('click', () => {
     // Same as the shutter: in sheet mode a tap anywhere asks the phone, never
     // the page, so no permission prompt appears.
-    if (mode !== 'video' && !livePreview) { el.captureInput.click(); return; }
+    if (!livePreview) {
+      if (mode === 'video') el.clipInput.click();
+      else el.captureInput.click();
+      return;
+    }
     if (!el.startOverlay.hidden) {
       cameraStarted = true;
       startCamera();
@@ -766,7 +789,28 @@
 
   /* ---------------- boot ---------------- */
 
+  // A deploy must reach the app without deleting and re-adding it. The worker
+  // updates itself; this compares a build stamp and reloads once when it moved.
+  async function checkFresh() {
+    try {
+      const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const { v } = await res.json();
+      const seen = localStorage.getItem('dutylens.seen');
+      localStorage.setItem('dutylens.seen', v);
+      if (seen && seen !== v) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update().catch(() => {});
+        location.reload();
+      }
+    } catch { /* offline */ }
+  }
+
   (async function boot() {
+    checkFresh();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+    }
     el.cameraScreen.dataset.mode = mode;
     try {
       db = await openDb();

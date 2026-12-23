@@ -17,6 +17,7 @@ const files = [
   'manifest.webmanifest',
   'icon.svg',
   'sw.js',
+  'version.json',
   '.nojekyll',
 ];
 
@@ -40,6 +41,7 @@ async function copyAll(into, keepIndex) {
   await mkdir(into, { recursive: true });
   for (const name of files) await copyFile(join(root, name), join(into, name));
   await stampIndex(into);
+  await writeFile(join(into, 'version.json'), JSON.stringify({ v: stamp }));
   const written = await readdir(into);
   console.log(`${into}: ${written.join(', ')}${keepIndex ? '' : ''}`);
 }
