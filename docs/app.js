@@ -19,6 +19,7 @@
     start: document.getElementById('startCamera'),
     startOverlay: document.getElementById('startOverlay'),
     captureInput: document.getElementById('captureInput'),
+    sheetBackdrop: document.getElementById('sheetBackdrop'),
     liveToggle: document.getElementById('liveToggle'),
     hud: document.getElementById('hud'),
     shutter: document.getElementById('shutter'),
@@ -488,6 +489,7 @@
     if (!livePreview) {
       stopStream();
       hideFallback();
+      showBackdrop(photos[0]);
     } else if (stream) {
       hideFallback();
     } else if (cameraStarted || autoStartAllowed) {
@@ -545,6 +547,18 @@
   }
 
   /* ---------------- rendering ---------------- */
+
+  // The sheet closes onto whatever was last shot, rather than an empty black
+  // screen. Only used in sheet mode.
+  function showBackdrop(item) {
+    if (!item || livePreview) { hideBackdrop(); return; }
+    const url = urlFor(item);
+    if (!url) return;
+    el.sheetBackdrop.src = url;
+    el.sheetBackdrop.hidden = false;
+    el.startOverlay.hidden = true;
+  }
+  function hideBackdrop() { el.sheetBackdrop.hidden = true; }
 
   function paintPeek() {
     const first = photos.find((p) => p.kind !== 'video') || photos[0];
@@ -645,8 +659,9 @@
     el.captureInput.value = '';
     if (!file) return;
     try {
-      await addItem(file, 'photo');
+      const saved = await addItem(file, 'photo');
       paintPeek();
+      showBackdrop(saved || photos[0]);
       buzz(12);
       toast(`Saved · ${photos.length} in library`);
     } catch {
@@ -658,8 +673,8 @@
     livePreview = !livePreview;
     try { localStorage.setItem(LIVE_KEY, livePreview ? '1' : '0'); } catch {}
     el.liveToggle.setAttribute('aria-pressed', String(livePreview));
-    if (livePreview) { hideFallback(); startCamera(); }
-    else { stopStream(); cameraStarted = false; askToStart(); }
+    if (livePreview) { hideBackdrop(); hideFallback(); startCamera(); }
+    else { stopStream(); cameraStarted = false; showBackdrop(photos[0]); }
   });
   el.cameraScreen.addEventListener('pointerdown', noteActivity);
   el.retry.addEventListener('click', startCamera);

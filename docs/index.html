@@ -11,7 +11,7 @@
 <meta name="description" content="A camera and photo library in one page, for the phone.">
 <title>Duty Lens</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app.css?v=1365e580">
+<link rel="stylesheet" href="app.css?v=dc09b180">
 </head>
 <body>
 
@@ -20,6 +20,7 @@
 
   <video id="video" class="preview" playsinline autoplay muted></video>
   <input type="file" id="captureInput" accept="image/*" capture="environment" hidden>
+  <img id="sheetBackdrop" class="preview" alt="" hidden>
 
   <div class="preview-fallback start-overlay" id="startOverlay">
     <span class="start-icon">
@@ -157,7 +158,7 @@
 
 <div class="toast" id="toast" aria-live="polite" hidden></div>
 
-<script src="app.js?v=1365e580"></script>
+<script src="app.js?v=dc09b180"></script>
 <script>
 if ('serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
