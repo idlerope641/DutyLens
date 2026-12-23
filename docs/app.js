@@ -225,6 +225,21 @@
     }
   }
 
+  // The camera light (and the red mark in the island) stays on while a stream is
+  // open. Let it lapse when the screen is idle, so it is not lit the whole time
+  // the app is open; any tap brings the preview straight back.
+  let idleTimer = 0;
+  function noteActivity() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(goIdle, 12000);
+  }
+  function goIdle() {
+    if (el.cameraScreen.hidden || mode === 'video' && recorder) return;
+    stopStream();
+    cameraStarted = false;
+    askToStart();
+  }
+
   function stopStream() {
     if (stream) {
       stream.getTracks().forEach((t) => t.stop());
@@ -266,6 +281,7 @@
       await el.video.play().catch(() => {});
       hideFallback();
       rememberAllowed();
+      noteActivity();
     } catch (err) {
       const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
       if (denied) {
@@ -467,6 +483,7 @@
   }
 
   function showLibrary() {
+    clearTimeout(idleTimer);
     if (recorder) stopRecording();
     stopStream();
     el.cameraScreen.hidden = true;
@@ -598,6 +615,7 @@
   /* ---------------- wiring ---------------- */
 
   el.shutter.addEventListener('click', shoot);
+  el.cameraScreen.addEventListener('pointerdown', noteActivity);
   el.retry.addEventListener('click', startCamera);
   el.start.addEventListener('click', () => {
     cameraStarted = true;
