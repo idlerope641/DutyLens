@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duty Lens">
+<meta name="description" content="A camera and photo library in one page, for the phone.">
+<title>Duty Lens</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- ============ CAMERA ============ -->
+<section class="screen camera" id="cameraScreen" aria-label="Camera">
+
+  <video id="video" class="preview" playsinline autoplay muted></video>
+  <div class="preview-fallback" id="previewFallback" hidden>
+    <p class="fallback-title" id="fallbackTitle">Camera needs permission</p>
+    <p class="fallback-text" id="fallbackText">Tap the button below, then choose Allow.</p>
+    <button class="pill-button" id="retryCamera" type="button">Allow camera</button>
+    <p class="fallback-hint">Opened over a secure (https) address? The camera only works there.</p>
+  </div>
+
+  <div class="top-bar" id="cameraTop">
+    <span class="hud" id="hud" aria-live="polite"></span>
+    <span class="top-title">Lens</span>
+  </div>
+
+  <div class="camera-controls">
+    <button class="thumb-slot" id="galleryPeek" type="button" aria-label="Open photo library">
+      <img id="peekImage" alt="" hidden>
+      <svg class="thumb-empty" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+        <path d="M3 16l5-4 4 3 3-3 6 6"></path>
+        <circle cx="8.5" cy="9.5" r="1.2"></circle>
+      </svg>
+    </button>
+
+    <button class="shutter" id="shutter" type="button" aria-label="Take photo">
+      <span class="shutter-ring"></span>
+    </button>
+
+    <button class="round-button" id="flipCamera" type="button" aria-label="Switch camera">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 8a7 7 0 0 1 12-3.5L19 7"></path>
+        <path d="M19 3.5V7h-3.5"></path>
+        <path d="M20 16a7 7 0 0 1-12 3.5L5 17"></path>
+        <path d="M5 20.5V17h3.5"></path>
+      </svg>
+    </button>
+  </div>
+</section>
+
+<!-- ============ LIBRARY ============ -->
+<section class="screen library" id="libraryScreen" aria-label="Photo library" hidden>
+  <header class="library-bar">
+    <h1 class="library-title">Library</h1>
+    <button class="text-button" id="openCamera" type="button">Camera</button>
+  </header>
+
+  <div class="library-scroll" id="libraryScroll">
+    <div class="empty-state" id="emptyState" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+        <path d="M3 16l5-4 4 3 3-3 6 6"></path>
+        <circle cx="8.5" cy="9.5" r="1.2"></circle>
+      </svg>
+      <p class="empty-title">No Photos</p>
+      <p class="empty-text">Shots you take stay on this phone, inside this page.</p>
+      <button class="pill-button" id="emptyCamera" type="button">Open camera</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="grid-footer" id="gridFooter"></p>
+  </div>
+</section>
+
+<!-- ============ VIEWER ============ -->
+<section class="screen viewer" id="viewerScreen" aria-label="Photo" hidden>
+  <div class="viewer-top">
+    <button class="text-button light" id="closeViewer" type="button">Done</button>
+    <span class="viewer-count" id="viewerCount"></span>
+  </div>
+
+  <div class="viewer-stage" id="viewerStage">
+    <img id="viewerImage" alt="">
+  </div>
+
+  <div class="viewer-bottom">
+    <button class="tool-button" id="saveToPhotos" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 16V4"></path>
+        <path d="M7.5 8.5L12 4l4.5 4.5"></path>
+        <path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"></path>
+      </svg>
+      <span>Save to Photos</span>
+    </button>
+    <button class="tool-button" id="deletePhoto" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h16"></path>
+        <path d="M9.5 7V4.8h5V7"></path>
+        <path d="M6.5 7l.9 12.3A1.5 1.5 0 0 0 8.9 21h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 7"></path>
+      </svg>
+      <span>Delete</span>
+    </button>
+  </div>
+</section>
+
+<div class="toast" id="toast" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

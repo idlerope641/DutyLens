@@ -1,0 +1,47 @@
+{
+  "format": "craft-anything-evidence-bundle",
+  "records": [
+    {
+      "id": "ev_build_0001",
+      "operation": "build_command_run",
+      "summary": "npm run build succeeded (exit 0); dist/ and ../docs/ hold the same five static files, diff -r reports them identical, node --check app.js passes.",
+      "result": {
+        "command": "npm run build",
+        "exit_code": 0,
+        "files": ["index.html", "app.css", "app.js", "manifest.webmanifest", "icon.svg"],
+        "outputs": ["app/dist", "docs"]
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "domain": "behaviour",
+      "evidence_against": [],
+      "evidence_for": [],
+      "id": "unk_144768c6621dc693",
+      "probes": [
+        "Open over https on an iPhone and take a shot",
+        "Run the check in a page that has a camera"
+      ],
+      "question": "Do the camera preview, shutter and IndexedDB writes actually run on a real iPhone Safari? Static checks cannot show that.",
+      "revision": 1,
+      "severity": "medium",
+      "status": "open"
+    },
+    {
+      "domain": "look",
+      "evidence_against": [],
+      "evidence_for": [],
+      "id": "unk_5973ccf81849a58d",
+      "probes": [
+        "Compare against iOS Camera/Photos screenshots",
+        "Ask the person how the styling feels"
+      ],
+      "question": "How closely the styling matches the real iPhone Camera and Photos apps, with no original capture to compare against.",
+      "revision": 1,
+      "severity": "low",
+      "status": "open"
+    }
+  ],
+  "version": 1
+}
