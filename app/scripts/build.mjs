@@ -16,6 +16,7 @@ const files = [
   'app.js',
   'manifest.webmanifest',
   'icon.svg',
+  'sw.js',
   '.nojekyll',
 ];
 
