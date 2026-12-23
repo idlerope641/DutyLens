@@ -33,7 +33,9 @@ answer is remembered and later opens start straight away.
 
 - Live camera preview, laid out like the system Camera app: flash and timer at the
   top left, VIDEO / PHOTO strip above the shutter.
-- PHOTO takes a JPEG; VIDEO records a clip with the red button (square to stop).
+- PHOTO takes a JPEG and asks for video only, so the status bar shows the green
+  camera dot and nothing else. VIDEO also opens the microphone (red dot while it
+  films) and records a clip with sound; the red button becomes a square to stop.
   Recorded items go into this page's own IndexedDB — nothing is uploaded.
 - Flash brightens the still and uses the torch where the browser allows it; the
   timer counts down 3 or 10 seconds.
