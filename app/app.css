@@ -428,3 +428,21 @@ svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width:
   .toast, .shutter, .mode-underline { transition: none; }
   .hud.rec::before { animation: none; }
 }
+
+/* Live-preview switch: small, understated, sits under the start card. */
+.ghost-button {
+  margin-top: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font: inherit;
+  font-size: 13px;
+}
+.ghost-button:active { transform: scale(0.97); }
+.ghost-button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}

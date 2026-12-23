@@ -18,6 +18,8 @@
     retry: document.getElementById('retryCamera'),
     start: document.getElementById('startCamera'),
     startOverlay: document.getElementById('startOverlay'),
+    captureInput: document.getElementById('captureInput'),
+    liveToggle: document.getElementById('liveToggle'),
     hud: document.getElementById('hud'),
     shutter: document.getElementById('shutter'),
     flip: document.getElementById('flipCamera'),
@@ -64,6 +66,7 @@
   let autoStartAllowed = false;   // the browser already remembers the permission
   let cameraStarted = false;      // the person already answered this visit
   const REMEMBER_KEY = 'dutylens.allowed';   // our own note that it was allowed
+  const LIVE_KEY = 'dutylens.live';          // preview inside the app, or the phone's sheet
 
   /* ---------------- storage ---------------- */
 
@@ -199,6 +202,16 @@
     // holds the black card until the first tap, so no prompt appears on load
     el.fallback.hidden = true;
     el.startOverlay.hidden = false;
+    const sheet = !livePreview;
+    document.querySelector('.fallback-title', el.startOverlay);
+    el.startOverlay.querySelector('.fallback-title').textContent = sheet ? 'Take a photo' : 'Start the camera';
+    el.startOverlay.querySelector('.fallback-text').textContent = sheet
+      ? 'The shutter opens the phone’s own camera. Nothing to allow first.'
+      : 'Tap below and choose Allow. iOS asks again each launch — the browser, not the app.';
+    el.startOverlay.querySelector('.fallback-hint').textContent = sheet
+      ? 'Live preview is off. Switch it on for a preview inside the app.'
+      : 'Add the page to your Home screen for less asking.';
+    el.liveToggle.setAttribute('aria-pressed', String(livePreview));
     el.shutter.disabled = true;
     setHud('', false);
   }
@@ -259,6 +272,8 @@
       return false;
     }
   }
+
+  let livePreview = (() => { try { return localStorage.getItem(LIVE_KEY) === '1'; } catch { return false; } })();
 
   async function startCamera() {
     cameraStarted = true;
@@ -470,7 +485,10 @@
     el.libraryScreen.hidden = true;
     el.viewerScreen.hidden = true;
     el.cameraScreen.hidden = false;
-    if (stream) {
+    if (!livePreview) {
+      stopStream();
+      hideFallback();
+    } else if (stream) {
       hideFallback();
     } else if (cameraStarted || autoStartAllowed) {
       // answered already, or the browser remembers: no tap needed again
@@ -614,10 +632,39 @@
 
   /* ---------------- wiring ---------------- */
 
-  el.shutter.addEventListener('click', shoot);
+  el.shutter.addEventListener('click', () => {
+    // Default: hand the framing to iOS's own camera sheet. No permission
+    // prompt, no camera light left on. The in-page preview stays available
+    // behind the Live preview switch.
+    if (mode === 'video' || livePreview) { shoot(); return; }
+    el.captureInput.click();
+  });
+
+  el.captureInput.addEventListener('change', async () => {
+    const file = el.captureInput.files && el.captureInput.files[0];
+    el.captureInput.value = '';
+    if (!file) return;
+    try {
+      await addItem(file, 'photo');
+      paintPeek();
+      buzz(12);
+      toast(`Saved · ${photos.length} in library`);
+    } catch {
+      toast('Could not save shot');
+    }
+  });
+
+  el.liveToggle.addEventListener('click', () => {
+    livePreview = !livePreview;
+    try { localStorage.setItem(LIVE_KEY, livePreview ? '1' : '0'); } catch {}
+    el.liveToggle.setAttribute('aria-pressed', String(livePreview));
+    if (livePreview) { hideFallback(); startCamera(); }
+    else { stopStream(); cameraStarted = false; askToStart(); }
+  });
   el.cameraScreen.addEventListener('pointerdown', noteActivity);
   el.retry.addEventListener('click', startCamera);
   el.start.addEventListener('click', () => {
+    if (!livePreview) { el.captureInput.click(); return; }
     cameraStarted = true;
     startCamera();
   });

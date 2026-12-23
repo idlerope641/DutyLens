@@ -19,6 +19,7 @@
 <section class="screen camera" id="cameraScreen" aria-label="Camera">
 
   <video id="video" class="preview" playsinline autoplay muted></video>
+  <input type="file" id="captureInput" accept="image/*" capture="environment" hidden>
 
   <div class="preview-fallback start-overlay" id="startOverlay">
     <span class="start-icon">
@@ -29,7 +30,8 @@
     </span>
     <p class="fallback-title">Start the camera</p>
     <p class="fallback-text" id="startText">Tap below and choose Allow. Safari asks once each time the page opens — that is the browser, not the app.</p>
-    <button class="pill-button" id="startCamera" type="button">Start camera</button>
+    <button class="pill-button" id="startCamera" type="button">Take a photo</button>
+    <button class="ghost-button" id="liveToggle" type="button">Live preview</button>
     <p class="fallback-hint">Add the page to your Home Screen and it stops asking as often.</p>
   </div>
 
