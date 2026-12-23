@@ -9,9 +9,9 @@ public repo `idlerope641/DutyLens` (`origin` of this checkout).
 - Push `main` here when the build runs clean. Nothing else, no other remote.
 - Never push `node_modules`, `dist`, `build` or the Craft Anything scratch files;
   `.gitignore` covers them.
-- GitHub Pages serves the **repository root**, so the site's `index.html` and
-  assets must sit at the top level, not in a subfolder.
-- Requires an `index.html` at the root; that is what the phone loads.
+- GitHub Pages serves the **`docs/` folder**, so the finished site must be copied
+  there (`app/` is where the build works; `docs/` is what is published). Keep the
+  two identical before committing, and keep `docs/index.html` present.
 
 ## Build
 
