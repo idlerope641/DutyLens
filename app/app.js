@@ -211,12 +211,36 @@
     try { return localStorage.getItem(REMEMBER_KEY) === '1'; } catch { return false; }
   }
 
+  /* The microphone is only opened while filming. A plain photo preview asks for
+     video alone, so iOS shows no red dot in the status bar — only the green
+     camera one, the way a normal camera app behaves. */
+  let micStream = null;
+
+  function releaseMic() {
+    if (micStream) {
+      micStream.getTracks().forEach((t) => t.stop());
+      micStream = null;
+    }
+  }
+
   function stopStream() {
     if (stream) {
       stream.getTracks().forEach((t) => t.stop());
       stream = null;
     }
     el.video.srcObject = null;
+    releaseMic();
+  }
+
+  async function ensureMic() {
+    if (micStream) return true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function startCamera() {
@@ -229,7 +253,7 @@
     el.video.classList.toggle('mirrored', facing === 'user');
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
+        audio: false,
         video: {
           facingMode: facing === 'user' ? 'user' : { ideal: 'environment' },
           width: { ideal: 1920 },
@@ -344,11 +368,16 @@
       return;
     }
 
-  const withAudio = stream.getAudioTracks().length > 0;
-  const options = { mimeType: type };
-  if (!withAudio) options.audioBitsPerSecond = 0;
-  recordChunks = [];
-  recorder = new MediaRecorder(stream, options);
+    // mic is opened only now, so the red dot lasts as long as the clip
+    const withAudio = await ensureMic();
+    const source = withAudio && micStream
+      ? new MediaStream([...stream.getVideoTracks(), ...micStream.getAudioTracks()])
+      : stream;
+    const options = { mimeType: type };
+    if (!withAudio) options.audioBitsPerSecond = 0;
+
+    recordChunks = [];
+    recorder = new MediaRecorder(source, options);
 
     recorder.ondataavailable = (e) => {
       if (e.data && e.data.size) recordChunks.push(e.data);
@@ -364,6 +393,7 @@
       recordChunks = [];
       el.shutter.setAttribute('aria-label', 'Record video');
       setHud('', false);
+      releaseMic();                        // red dot goes away with the recording
       if (blob.size < 1200) { toast('Clip too short'); return; }
       await addItem(blob, 'video', { duration });
       paintPeek();
@@ -411,6 +441,8 @@
     el.modePhoto.setAttribute('aria-pressed', String(!video));
     el.modeVideo.setAttribute('aria-pressed', String(video));
     el.shutter.setAttribute('aria-label', video ? 'Record video' : 'Take photo');
+    // back in photo mode nothing listens, so let go of the microphone (and its red dot)
+    if (!video) releaseMic();
     placeUnderline();
   }
 
