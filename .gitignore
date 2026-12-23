@@ -6,6 +6,7 @@ build/
 feed.json
 transcript.json
 craft.json
+usage.json
 inbox/
 capture/
 investigation.cany/
