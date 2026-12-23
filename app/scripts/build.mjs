@@ -15,6 +15,7 @@ const files = [
   'app.js',
   'manifest.webmanifest',
   'icon.svg',
+  '.nojekyll',
 ];
 
 async function copyAll(into, keepIndex) {

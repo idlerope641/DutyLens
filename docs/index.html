@@ -26,33 +26,61 @@
     <p class="fallback-hint">Opened over a secure (https) address? The camera only works there.</p>
   </div>
 
-  <div class="top-bar" id="cameraTop">
+  <div class="top-bar">
+    <div class="top-tools">
+      <button class="glyph-button" id="flashButton" type="button" aria-label="Flash" aria-pressed="false">
+        <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M13 2.5L5.5 13.5h5L10.5 21.5L18.5 10.5h-5.2z"></path>
+        </svg>
+        <span class="glyph-state" id="flashState" hidden>OFF</span>
+      </button>
+      <button class="glyph-button" id="timerButton" type="button" aria-label="Timer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="13" r="8"></circle>
+          <path d="M12 9v4l2.5 1.8"></path>
+          <path d="M9.5 2.5h5"></path>
+        </svg>
+        <span class="glyph-state" id="timerState" hidden>OFF</span>
+      </button>
+    </div>
     <span class="hud" id="hud" aria-live="polite"></span>
-    <span class="top-title">Lens</span>
   </div>
 
+  <div class="countdown" id="countdown" hidden></div>
+
   <div class="camera-controls">
-    <button class="thumb-slot" id="galleryPeek" type="button" aria-label="Open photo library">
-      <img id="peekImage" alt="" hidden>
-      <svg class="thumb-empty" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
-        <path d="M3 16l5-4 4 3 3-3 6 6"></path>
-        <circle cx="8.5" cy="9.5" r="1.2"></circle>
-      </svg>
-    </button>
+    <div class="mode-strip" id="modeStrip">
+      <button class="mode-label" id="modeVideo" type="button" aria-pressed="false">VIDEO</button>
+      <button class="mode-label is-active" id="modePhoto" type="button" aria-pressed="true">PHOTO</button>
+      <span class="mode-underline" id="modeUnderline"></span>
+    </div>
 
-    <button class="shutter" id="shutter" type="button" aria-label="Take photo">
-      <span class="shutter-ring"></span>
-    </button>
+    <div class="control-row">
+      <button class="thumb-slot" id="galleryPeek" type="button" aria-label="Open photo library">
+        <img id="peekImage" alt="" hidden>
+        <svg class="thumb-empty" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+          <path d="M3 16l5-4 4 3 3-3 6 6"></path>
+          <circle cx="8.5" cy="9.5" r="1.2"></circle>
+        </svg>
+      </button>
 
-    <button class="round-button" id="flipCamera" type="button" aria-label="Switch camera">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 8a7 7 0 0 1 12-3.5L19 7"></path>
-        <path d="M19 3.5V7h-3.5"></path>
-        <path d="M20 16a7 7 0 0 1-12 3.5L5 17"></path>
-        <path d="M5 20.5V17h3.5"></path>
-      </svg>
-    </button>
+      <button class="shutter" id="shutter" type="button" aria-label="Take photo">
+        <span class="shutter-ring"></span>
+        <svg class="shutter-arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6l6 6-6 6"></path>
+        </svg>
+      </button>
+
+      <button class="round-button" id="flipCamera" type="button" aria-label="Switch camera">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 8a7 7 0 0 1 12-3.5L19 7"></path>
+          <path d="M19 3.5V7h-3.5"></path>
+          <path d="M20 16a7 7 0 0 1-12 3.5L5 17"></path>
+          <path d="M5 20.5V17h3.5"></path>
+        </svg>
+      </button>
+    </div>
   </div>
 </section>
 
@@ -80,7 +108,7 @@
 </section>
 
 <!-- ============ VIEWER ============ -->
-<section class="screen viewer" id="viewerScreen" aria-label="Photo" hidden>
+<section class="screen viewer" id="viewerScreen" aria-label="Item" hidden>
   <div class="viewer-top">
     <button class="text-button light" id="closeViewer" type="button">Done</button>
     <span class="viewer-count" id="viewerCount"></span>
@@ -88,6 +116,7 @@
 
   <div class="viewer-stage" id="viewerStage">
     <img id="viewerImage" alt="">
+    <video id="viewerVideo" playsinline controls hidden></video>
   </div>
 
   <div class="viewer-bottom">
