@@ -489,7 +489,8 @@
     if (!livePreview) {
       stopStream();
       hideFallback();
-      showBackdrop(photos[0]);
+      if (photos.length) showBackdrop(photos[0]);
+      else askToStart();
     } else if (stream) {
       hideFallback();
     } else if (cameraStarted || autoStartAllowed) {
@@ -674,7 +675,11 @@
     try { localStorage.setItem(LIVE_KEY, livePreview ? '1' : '0'); } catch {}
     el.liveToggle.setAttribute('aria-pressed', String(livePreview));
     if (livePreview) { hideBackdrop(); hideFallback(); startCamera(); }
-    else { stopStream(); cameraStarted = false; showBackdrop(photos[0]); }
+    else {
+      stopStream();
+      cameraStarted = false;
+      if (photos.length) showBackdrop(photos[0]); else askToStart();
+    }
   });
   el.cameraScreen.addEventListener('pointerdown', noteActivity);
   el.retry.addEventListener('click', startCamera);
@@ -685,6 +690,9 @@
   });
   // a tap anywhere on the idle preview also starts it
   el.video.addEventListener('click', () => {
+    // Same as the shutter: in sheet mode a tap anywhere asks the phone, never
+    // the page, so no permission prompt appears.
+    if (mode !== 'video' && !livePreview) { el.captureInput.click(); return; }
     if (!el.startOverlay.hidden) {
       cameraStarted = true;
       startCamera();
