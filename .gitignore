@@ -2,3 +2,10 @@ node_modules/
 dist/
 build/
 .DS_Store
+*.log
+feed.json
+transcript.json
+craft.json
+inbox/
+capture/
+investigation.cany/
