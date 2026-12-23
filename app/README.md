@@ -1,6 +1,6 @@
 # Duty Lens
 
-A camera and a photo library in one page, built for iPhone Safari.
+A camera and photo library in one page, built for iPhone Safari.
 
 ## Run it
 
@@ -22,11 +22,17 @@ Open the https address of the site in Safari, then Share > Add to Home Screen.
 
 ## What it does
 
-- Live camera preview (rear camera by default, a button switches to the front one).
-- The shutter saves a JPEG into this page's own IndexedDB — nothing is uploaded.
-- The grid button turns the camera into the library: a three-across grid, newest first.
-- Tap a photo to open it full screen; Save to Photos hands it to the iOS share sheet,
-  Delete removes it from the page's storage.
+- Live camera preview, laid out like the system Camera app: flash and timer at the
+  top left, VIDEO / PHOTO strip above the shutter.
+- PHOTO takes a JPEG; VIDEO records a clip with the red button (square to stop).
+  Recorded items go into this page's own IndexedDB — nothing is uploaded.
+- Flash brightens the still and uses the torch where the browser allows it; the
+  timer counts down 3 or 10 seconds.
+- The grid button turns the camera into the library: a three-across grid, newest
+  first, clips marked with their length.
+- Tap an item to open it full screen; Save to Photos hands it to the iOS share
+  sheet, Delete removes it from the page's storage.
 
 Camera frames go through a drawing canvas to become a JPEG, so the picture matches
-the preview without screen furniture.
+the preview without screen furniture. Clips need `MediaRecorder`, which iOS Safari
+supports on 14.3 and later.
