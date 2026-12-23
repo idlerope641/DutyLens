@@ -19,6 +19,15 @@ page's storage prefer a real origin — and iOS only opens the camera on `https`
 ## Use it on the phone
 
 Open the https address of the site in Safari, then Share > Add to Home Screen.
+Adding it to the Home Screen is what stops Safari asking for the camera so often —
+from a saved icon it opens straight into the preview.
+
+## The camera prompt
+
+iOS owns that "would like to access the camera" box; a web page cannot switch it
+off. So the app no longer calls the camera by itself on load: it shows a black card
+with one Start button, and the prompt only appears after that tap. Once allowed, the
+answer is remembered and later opens start straight away.
 
 ## What it does
 

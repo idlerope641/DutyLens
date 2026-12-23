@@ -16,6 +16,8 @@
     fallbackTitle: document.getElementById('fallbackTitle'),
     fallbackText: document.getElementById('fallbackText'),
     retry: document.getElementById('retryCamera'),
+    start: document.getElementById('startCamera'),
+    startOverlay: document.getElementById('startOverlay'),
     hud: document.getElementById('hud'),
     shutter: document.getElementById('shutter'),
     flip: document.getElementById('flipCamera'),
@@ -59,6 +61,9 @@
   let recordStart = 0;
   let recordTimerId = 0;
   let countdownId = 0;
+  let autoStartAllowed = false;   // the browser already remembers the permission
+  let cameraStarted = false;      // the person already answered this visit
+  const REMEMBER_KEY = 'dutylens.allowed';   // our own note that it was allowed
 
   /* ---------------- storage ---------------- */
 
@@ -162,14 +167,48 @@
     el.fallbackTitle.textContent = title;
     el.fallbackText.textContent = text;
     el.fallback.hidden = false;
+    el.startOverlay.hidden = true;
     el.shutter.disabled = true;
     setHud('', false);
   }
 
   function hideFallback() {
     el.fallback.hidden = true;
+    el.startOverlay.hidden = true;
     el.shutter.disabled = false;
     setHud('', false);
+  }
+
+  /* Safari only remembers an "Allow" for a while and for the top-level site
+     it opened from. Where that is not true, wait for one tap instead of
+     throwing the prompt up by itself on every load. */
+  async function cameraAlreadyAllowed() {
+    if (window.navigator.standalone) return true;      // opened from the Home Screen
+    if (wasAllowedBefore()) return true;               // allowed here before
+    try {
+      const status = await navigator.permissions.query({ name: 'camera' });
+      return status.state === 'granted';
+    } catch {
+      return false;
+    }
+  }
+
+  function askToStart() {
+    // holds the black card until the first tap, so no prompt appears on load
+    el.fallback.hidden = true;
+    el.startOverlay.hidden = false;
+    el.shutter.disabled = true;
+    setHud('', false);
+  }
+
+  /* Safari forgets an "Allow" when the tab is closed, so the app cannot promise
+     no prompt at all — but once the person allows it, it is remembered here. */
+  function rememberAllowed() {
+    try { localStorage.setItem(REMEMBER_KEY, '1'); } catch { /* private mode */ }
+  }
+
+  function wasAllowedBefore() {
+    try { return localStorage.getItem(REMEMBER_KEY) === '1'; } catch { return false; }
   }
 
   function stopStream() {
@@ -181,6 +220,7 @@
   }
 
   async function startCamera() {
+    cameraStarted = true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showFallback('No camera here', 'This browser cannot reach a camera. Open the page on the phone, over https.');
       return;
@@ -199,6 +239,7 @@
       el.video.srcObject = stream;
       await el.video.play().catch(() => {});
       hideFallback();
+      rememberAllowed();
     } catch (err) {
       const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
       if (denied) {
@@ -379,7 +420,15 @@
     el.libraryScreen.hidden = true;
     el.viewerScreen.hidden = true;
     el.cameraScreen.hidden = false;
-    if (!stream) startCamera(); else hideFallback();
+    if (stream) {
+      hideFallback();
+    } else if (cameraStarted || autoStartAllowed) {
+      // answered already, or the browser remembers: no tap needed again
+      hideFallback();
+      startCamera();
+    } else {
+      askToStart();
+    }
     requestAnimationFrame(placeUnderline);
   }
 
@@ -516,6 +565,17 @@
 
   el.shutter.addEventListener('click', shoot);
   el.retry.addEventListener('click', startCamera);
+  el.start.addEventListener('click', () => {
+    cameraStarted = true;
+    startCamera();
+  });
+  // a tap anywhere on the idle preview also starts it
+  el.video.addEventListener('click', () => {
+    if (!el.startOverlay.hidden) {
+      cameraStarted = true;
+      startCamera();
+    }
+  });
   el.flip.addEventListener('click', () => {
     if (recorder) stopRecording();
     facing = facing === 'user' ? 'environment' : 'user';
@@ -576,7 +636,7 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopStream();
-    else if (!el.cameraScreen.hidden && !stream) startCamera();
+    else if (!el.cameraScreen.hidden && !stream && cameraStarted) startCamera();
   });
 
   window.addEventListener('pagehide', stopStream);
@@ -593,6 +653,7 @@
       showFallback('Storage is not available', 'Private mode can block the page’s storage. Try a normal tab.');
       return;
     }
+    autoStartAllowed = await cameraAlreadyAllowed();
     paintPeek();
     showCamera();
   })();

@@ -68,6 +68,24 @@ svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width:
   background: radial-gradient(120% 90% at 50% 22%, #242424 0%, #0a0a0a 62%, #000 100%);
 }
 .preview-fallback[hidden] { display: none; }
+
+/* first-open card: one tap instead of a prompt on every load */
+.start-overlay {
+  background: #000;
+  gap: 14px;
+  padding-bottom: calc(210px + var(--safe-bottom));
+}
+.start-overlay[hidden] { display: none; }
+.start-icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.start-icon svg { width: 28px; height: 28px; }
 .fallback-title { margin: 0; font-size: 20px; font-weight: 600; }
 .fallback-text { margin: 0; max-width: 30ch; font-size: 14px; line-height: 1.45; color: var(--dim); }
 .fallback-hint { margin: 6px 0 0; max-width: 32ch; font-size: 12px; line-height: 1.45; color: rgba(255,255,255,0.4); }
