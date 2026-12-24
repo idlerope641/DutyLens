@@ -46,7 +46,7 @@ state library, no database engine.
 ```bash
 npm install
 npm run dev      # local, camera needs https or localhost
-npm run build    # type-check, build under /DutyLens/, add a root entry
+npm run build    # type-check and build to dist/index.html (+ a /DutyLens/ copy)
 npm run preview  # serve the build locally
 ```
 

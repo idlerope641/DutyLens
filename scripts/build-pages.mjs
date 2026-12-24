@@ -33,17 +33,21 @@ async function copy(from, to) {
 await copy(DIST, DOCS)
 
 // One worker at the docs root, scoped to /DutyLens/, reached by both entries.
+// The /DutyLens/ copy keeps its own identical worker so both scopes resolve.
 const sw = await readFile(join(DIST, 'sw.js'), 'utf8')
 const scoped = sw.replace('const scopePath = new URL(self.registration.scope).pathname', 'const scopePath = "/DutyLens/"')
 await writeFile(join(DOCS, 'sw.js'), scoped)
 await writeFile(join(DOCS, 'DutyLens', 'sw.js'), scoped)
 
-// The root document must resolve against /DutyLens/, not the site root.
+// The docs root sits one level above /DutyLens/, and Pages serves the folder at
+// /DutyLens/, so both documents must resolve against /DutyLens/ absolutely.
+const rootHtml = await readFile(join(DOCS, 'index.html'), 'utf8')
+await writeFile(join(DOCS, 'index.html'), rootHtml.replaceAll('"/assets/', '"/DutyLens/assets/'))
 for (const at of [join(DOCS, 'index.html'), join(DOCS, 'DutyLens', 'index.html')]) {
   const html = await readFile(at, 'utf8')
   await writeFile(
     at,
-    html.replaceAll('"/assets/', '"/DutyLens/assets/').replaceAll('"/icons/', '"/DutyLens/icons/').replaceAll('"/manifest.webmanifest"', '"/DutyLens/manifest.webmanifest"'),
+    html.replaceAll('"./icons/', '"/DutyLens/icons/').replaceAll('"./manifest.webmanifest"', '"/DutyLens/manifest.webmanifest"'),
   )
 }
 

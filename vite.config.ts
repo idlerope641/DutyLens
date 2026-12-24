@@ -1,12 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// BASE_PATH is "/DutyLens/" for the Vercel build, which serves under a sub-path so
-// the production origin never changes. Anything else (Vercel root, local preview)
-// builds absolute. GitHub Pages is not used: its origin+path differs from Vercel,
-// and IndexedDB/OPFS media is scoped to the origin, so media would not follow.
+// Plain static output: dist/index.html at the top, referencing /assets/. A
+// post-build step also writes a /DutyLens/ copy, because that is the canonical
+// path the deployed app lives at (media is origin- and path-scoped, so it must
+// not move). Keeping the root layout ordinary means any static server, and any
+// tool that expects dist/index.html, just works.
 export default defineConfig({
-  base: process.env.BASE_PATH || '/',
+  base: '/',
   plugins: [react()],
   build: {
     target: 'es2022',

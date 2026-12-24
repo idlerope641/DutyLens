@@ -16,20 +16,22 @@ Installed media lives in OPFS and IndexedDB, and browsers scope both to the
 2. Both targets use the same path, so swapping hosts changes only the hostname —
    not the location the app thinks it is at.
 
-Nothing in the app hard-codes an absolute path. `BASE_PATH` drives the build and
-the manifest, icons and worker are all scope-relative.
+Nothing in the app hard-codes an absolute path: assets are `/`-rooted and the
+worker, icons and manifest are relative to the page.
 
-On Vercel the site root also serves the app directly (paths rebased, canonical
-links kept), so a bare domain boots instead of redirecting — the app still runs
-at the canonical `/DutyLens/` path.
+`npm run build` writes an ordinary `dist/index.html` plus an identical copy under
+`dist/DutyLens/` with its paths rebased, so both a plain static server and the
+canonical sub-path work. On Vercel the site root serves the app directly rather
+than redirecting — the app still runs at the canonical `/DutyLens/` path.
 
 ## Vercel
 - **Root Directory = `app`** in the project settings (the repo root holds no app).
   `vercel.json` sits in `app/`; `rootDirectory` inside it is rejected.
-- `build:vercel` runs the sub-path build and then
-  `scripts/postbuild-vercel.mjs`, which leaves `/DutyLens/` as the only route.
-- `BASE_PATH=/DutyLens/` comes from the script, not a project env var, so the
-  build cannot drift.
+- `build:vercel` runs the same build and then
+  `scripts/postbuild-vercel.mjs`, which writes the `/DutyLens/` copy.
+- Both entries are served: the site root boots the app, and `/DutyLens/` stays
+  the canonical address for installed copies.
+- Nothing depends on an env var, so the build cannot drift from the config.
 - Automatic production deploys on every push to `main`.
 
 First-time setup, once logged in:
