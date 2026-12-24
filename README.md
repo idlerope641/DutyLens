@@ -3,5 +3,5 @@ Duty Lens
 
 Photo gallery and camera in one app, for iPhone Safari.
 
-Built with Craft Anything. Host it over HTTPS, open it on the phone, then
-Share > Add to Home Screen.
+Cleared for a fresh design. The site is published from `docs/`; until the new
+build lands that folder holds a placeholder.
