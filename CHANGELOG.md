@@ -1,0 +1,40 @@
+# Changelog
+
+## 1.0.0
+First complete build against the DutyLens brief.
+
+### Camera
+- In-app viewfinder (front/back, zoom, torch, focus/exposure where reported)
+- Photo, video, slow-motion and time-lapse modes
+- System-camera sheet as a second path into the same library
+- Diagnostics panel for the granted track capabilities
+
+### Saving
+- id → SHA-256 → pending journal → write → close → read back → verify → commit
+- Verified badge only after the read-back, retry on failure
+- Crash recovery, quarantine and two-way reconciliation on launch
+
+### Library
+- Date-grouped grid, viewer, zoom, metadata, favourites, search, filters, sort
+- Multi-select, batch share, batch export, Recently Deleted with restore
+
+### Cases
+- Draft and open states, number-first creation, optional incident detail
+- Assignment by moving records (never copying), delete returns to Unassigned
+
+### Editing
+- Crop, rotate/flip, light and colour, arrow and box, text, burned-in redaction
+- Non-destructive: the original is untouched, edits apply at export
+
+### Trust
+- Storage health dashboard with Healthy/Attention/Critical and plain causes
+- Low-storage guard, persistent-storage request
+- Full library verification, audit log, recovery log
+- AES-GCM per-file encryption with PBKDF2 key wrap, app lock, auto-lock
+- Optional WebAuthn gate, privacy overlay
+
+### Delivery
+- Encrypted backup and plain zip export with JSON/CSV manifests and checksums
+- Merge restore that skips duplicates and never overwrites
+- Manifest, service worker with an update prompt, icons, installable shell
+- Full documentation set

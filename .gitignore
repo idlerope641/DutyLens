@@ -1,6 +1,8 @@
 node_modules/
 dist/
 build/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
 .DS_Store
 *.log
 feed.json
@@ -10,3 +12,13 @@ usage.json
 inbox/
 capture/
 investigation.cany/
+
+# never commit keys, local media or test output
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+/checked/
+/tmp/

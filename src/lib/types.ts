@@ -1,0 +1,154 @@
+export type MediaKind = 'photo' | 'video'
+
+export interface ExifMeta {
+  make?: string
+  model?: string
+  lens?: string
+  fNumber?: number
+  exposureTime?: number
+  iso?: number
+  focalLength?: number
+  orientation?: number
+  fromExif: boolean
+}
+
+export interface EditRecipe {
+  rotate: number
+  straighten: number
+  crop: { x: number; y: number; w: number; h: number } | null
+  brightness: number
+  contrast: number
+  exposure: number
+  highlights: number
+  shadows: number
+  saturation: number
+  sharpness: number
+  annotate: Annotation[]
+  updatedAt: number
+}
+
+export interface Annotation {
+  id: string
+  kind: 'arrow' | 'box' | 'text' | 'redact'
+  color: string
+  /** normalised 0..1 coordinates */
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  text?: string
+}
+
+export interface MediaRecord {
+  id: string
+  kind: MediaKind
+  mime: string
+  ext: string
+  bytes: number
+  width: number
+  height: number
+  createdAt: number
+  importedAt: number
+  caseId: string | null
+  favorite: boolean
+  deletedAt: number | null
+  source: 'integrated' | 'system' | 'import'
+  sha256: string
+  verifiedAt: number
+  encrypted: boolean
+  originalName?: string
+  exif: ExifMeta
+  durationSec?: number
+  hasAudio?: boolean
+  edit?: EditRecipe
+  exportedAt?: number
+  missing?: boolean
+  checksumBad?: boolean
+  quarantined?: boolean
+}
+
+export interface CaseRecord {
+  id: string
+  number: string
+  title?: string
+  incidentType?: string
+  officer?: string
+  agency?: string
+  notes?: string
+  location?: string
+  incidentDate?: string
+  createdAt: number
+  updatedAt: number
+  archived: boolean
+}
+
+export interface PendingSave {
+  id: string
+  desc: string
+  startedAt: number
+}
+
+export interface AuditEvent {
+  seq?: number
+  at: number
+  kind: string
+  mediaId?: string
+  caseId?: string
+  detail?: string
+}
+
+export interface Settings {
+  theme: 'system' | 'light' | 'dark'
+  captureMethod: 'integrated' | 'system'
+  grid: boolean
+  level: boolean
+  aspect: '4:3' | '16:9' | '1:1'
+  mirrorFront: boolean
+  selfTimer: 0 | 3 | 10
+  burst: boolean
+  videoResolution: '1080' | '720' | '2160'
+  videoFps: 30 | 60
+  quality: number
+  lockEnabled: boolean
+  biometric: boolean
+  lockTimeout: number
+  passphraseSet: boolean
+  lowStorageWarnMb: number
+  lowStorageBlockMb: number
+  filenameWithCase: boolean
+  exportManifest: boolean
+  exportChecksums: boolean
+  exportMetadata: boolean
+  workEmail: string
+  defaultIncidentType: string
+  officer: string
+  agency: string
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'system',
+  captureMethod: 'integrated',
+  grid: false,
+  level: true,
+  aspect: '4:3',
+  mirrorFront: true,
+  selfTimer: 0,
+  burst: false,
+  videoResolution: '1080',
+  videoFps: 30,
+  quality: 0.94,
+  lockEnabled: false,
+  biometric: false,
+  lockTimeout: 60_000,
+  passphraseSet: false,
+  lowStorageWarnMb: 400,
+  lowStorageBlockMb: 90,
+  filenameWithCase: true,
+  exportManifest: true,
+  exportChecksums: true,
+  exportMetadata: true,
+  workEmail: '',
+  defaultIncidentType: '',
+  officer: '',
+  agency: '',
+}

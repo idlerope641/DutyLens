@@ -1,0 +1,42 @@
+# DutyLens — test plan
+
+No test runner is installed (the disk is tight), so this is a manual script for a
+real iPhone, plus a desktop pass. Record the result of every line.
+
+## Desktop (Chrome, https or localhost)
+1. First run with an empty library → first-run sheet, no errors in the console.
+2. Capture a photo with the in-app viewfinder → item appears, badge says VERIFIED.
+3. Capture with the system sheet path → saves, badge VERIFIED.
+4. Reload mid-save (kill the tab during the progress ring) → on next launch the
+   item is recovered or quarantined, and the toast says which.
+5. Settings › Storage health → Verify entire library → all items still pass.
+6. Rename a file inside OPFS (DevTools › Application) → verify lists it as
+   missing, reconciliation adopts the renamed file.
+7. Truncate a file → verify marks it CHECKSUM and leaves it in place.
+8. Export a selection → zip opens, `manifest.csv` lists the same checksums.
+9. Restore that zip into a filled library → no duplicates, no overwrites.
+10. Turn encryption on, capture, lock, unlock → media readable; wrong passphrase
+    → refused.
+11. Fill the quota until the low-storage state → captures are blocked with a
+    plain reason, not a half-write.
+12. Toggle light and dark, check every sheet and the dock.
+13. Update test: change a string, deploy, relaunch → prompt appears once a save
+    is finished.
+
+## iPhone (installed, standalone)
+1. Install from Safari, launch from the Home Screen, camera prompt appears.
+2. Photo, video, slo-mo, time-lapse each save.
+3. Zoom and torch appear only if reported; a missing control is not a bug.
+4. Rotate to landscape mid-capture → the save still verifies.
+5. Lock the phone mid-save → return, launch → recovery report.
+6. Share to Files and to Mail → both arrive with the manifest.
+7. Background the app with a viewer open → the privacy overlay covers content.
+8. Reload the installed app → nothing opens in Camera Roll at any point.
+9. Reboot the phone → library intact, health still shows the last state.
+10. Turn on the lock, kill the app → relaunch asks for the passphrase.
+
+## Pass criteria
+- Every save ends VERIFIED or fails visibly with a retry.
+- No item ever reports success before the read-back.
+- No media lands in Photos.
+- Health states are honest: an altered file never reads Healthy.

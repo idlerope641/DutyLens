@@ -1,7 +1,66 @@
-Duty Lens
-=========
+# DutyLens
 
-Photo gallery and camera in one app, for iPhone Safari.
+Capture. Organize. Protect.
 
-Cleared for a fresh design. The site is published from `docs/`; until the new
-build lands that folder holds a placeholder.
+A work camera and evidence library that keeps professional media off the personal
+Camera Roll. Installable PWA, offline, no account, no backend, no subscription,
+no analytics. Originals stay on the device unless you export them.
+
+## What it does
+
+- **Camera** — in-app viewfinder through `getUserMedia`, plus a hand-off to the
+  iPhone camera sheet through a file capture input. Both write into the same
+  library, never into Photos.
+- **Verified saving** — every capture is hashed (SHA-256), journalled as pending,
+  written to origin-private storage, re-read and compared, and only then
+  committed and confirmed. A failed verify never reports success.
+- **Library** — date-grouped grid, viewer, favourites, search, sort, multi-select,
+  batch share/export, Recently Deleted, metadata.
+- **Cases** — case number is the only required field; optional incident detail;
+  media is filed by assignment, never copied. Deleting a case returns media to
+  Unassigned.
+- **Editing** — non-destructive crop, rotation, light and colour, markup, text and
+  burned-in redaction. Originals are never overwritten.
+- **Storage health** — usage, quota, persistent-storage state, integrity results,
+  recovery log, full verification.
+- **Backup and export** — zip with manifests and checksums, share sheet, Files.
+  Restore merges and never overwrites.
+- **Lock and encryption** — AES-GCM per-file content keys, PBKDF2-wrapped master
+  key, auto-lock, optional WebAuthn gate.
+
+## Honest limits
+
+See `LIMITATIONS.md`. Short version: browsers cannot do HEIC, ProRAW or Live
+Photos, true optical lens switching is rarely reported, the system camera sheet
+is not the Camera app, persistent storage is a request not a guarantee, and this
+is not a certified chain of custody.
+
+## Stack
+
+React, TypeScript, Vite, hand-written CSS, service worker, web manifest, OPFS,
+IndexedDB, Web Crypto, Web Share, WebAuthn where supported. No UI framework, no
+state library, no database engine.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # local, camera needs https or localhost
+npm run build    # type-check and build to dist/
+npm run preview  # serve the build locally
+```
+
+## Deploy
+
+Vercel is production (`/DutyLens/`), GitHub Pages (`docs/`) is the backup. Both
+serve the same path so the origin is the only thing that changes. See
+`DEPLOYMENT.md`. Keep one permanent production origin: OPFS and IndexedDB are
+scoped to it, so a new address is an empty library.
+
+After changing app code run `node scripts/build-pages.mjs` before committing — it
+mirrors the built site into `docs/`, which is what Pages publishes.
+
+## Install on iPhone
+
+Open the production URL in Safari, Share, Add to Home Screen, then launch from
+the Home Screen so it runs standalone. Grant camera access on first use.

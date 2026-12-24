@@ -1,0 +1,348 @@
+import { getState, markExported, readPlain, toast } from './store'
+import { sha256 } from './crypto'
+import type { MediaRecord } from './types'
+import { humanBytes } from './media'
+
+/** CRC-32, needed for a valid zip central directory. */
+function crc32(bytes: Uint8Array): number {
+  let table = crcTable
+  if (!table) {
+    table = crcTable = new Uint32Array(256)
+    for (let i = 0; i < 256; i++) {
+      let c = i
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+      table[i] = c >>> 0
+    }
+  }
+  let crc = 0xffffffff
+  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ table[(crc ^ bytes[i]) & 0xff]
+  return (crc ^ 0xffffffff) >>> 0
+}
+let crcTable: Uint32Array | null = null
+
+interface Entry {
+  name: string
+  data: Blob
+  size: number
+  crc: number
+  bytes: Uint8Array
+}
+
+/** Streaming zip: entries are added one at a time, never all in memory at once. */
+export class ZipBuilder {
+  private parts: BlobPart[] = []
+  private entries: Entry[] = []
+  private offset = 0
+
+  async add(name: string, blob: Blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const crc = crc32(bytes)
+    const nameBytes = new TextEncoder().encode(name)
+    const local = new Uint8Array(30 + nameBytes.length)
+    const dv = new DataView(local.buffer)
+    dv.setUint32(0, 0x04034b50, true)
+    dv.setUint16(4, 20, true)
+    dv.setUint16(6, 0, true)
+    dv.setUint16(8, 0, true)
+    dv.setUint16(10, 0, true)
+    dv.setUint16(12, 0, true)
+    dv.setUint32(14, crc, true)
+    dv.setUint32(18, bytes.length, true)
+    dv.setUint32(22, bytes.length, true)
+    dv.setUint16(26, nameBytes.length, true)
+    local.set(nameBytes, 30)
+    this.parts.push(local, bytes)
+    this.entries.push({ name, data: blob, size: bytes.length, crc, bytes })
+    this.offset += local.length + bytes.length
+  }
+
+  finish(): Blob {
+    const central: BlobPart[] = []
+    let centralSize = 0
+    for (const e of this.entries) {
+      const nameBytes = new TextEncoder().encode(e.name)
+      const head = new Uint8Array(46 + nameBytes.length)
+      const dv = new DataView(head.buffer)
+      dv.setUint32(0, 0x02014b50, true)
+      dv.setUint16(4, 20, true)
+      dv.setUint16(6, 20, true)
+      dv.setUint16(12, 0, true)
+      dv.setUint32(16, e.crc, true)
+      dv.setUint32(20, e.size, true)
+      dv.setUint32(24, e.size, true)
+      dv.setUint16(28, nameBytes.length, true)
+      head.set(nameBytes, 46)
+      central.push(head)
+      centralSize += head.length
+    }
+    const end = new Uint8Array(22)
+    const dv = new DataView(end.buffer)
+    dv.setUint32(0, 0x06054b50, true)
+    dv.setUint16(8, this.entries.length, true)
+    dv.setUint16(10, this.entries.length, true)
+    dv.setUint32(12, centralSize, true)
+    dv.setUint32(16, this.offset, true)
+    return new Blob([...this.parts, ...central, end], { type: 'application/zip' })
+  }
+}
+
+function safe(name: string) {
+  return name.replace(/[^\w.\-]+/g, '_').slice(0, 80)
+}
+
+function filenameFor(rec: MediaRecord, caseNumber: string | null) {
+  const stamp = new Date(rec.createdAt).toISOString().replace(/[:.]/g, '-').slice(0, 19)
+  const base = caseNumber ? `${safe(caseNumber)}_${stamp}` : `dutylens_${stamp}`
+  return `${base}${rec.edit ? '_edited' : '_original'}.${rec.ext}`
+}
+
+async function download(blob: Blob, name: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const file = new File([blob], name, { type: blob.type })
+  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean }
+  if (nav.canShare?.({ files: [file] }) && nav.share) {
+    try {
+      await nav.share({ files: [file], title: name })
+      return 'shared'
+    } catch (err) {
+      if ((err as DOMException)?.name === 'AbortError') return 'cancelled'
+    }
+  }
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
+  return 'downloaded'
+}
+
+export async function shareItems(records: MediaRecord[]) {
+  const s = getState().settings
+  if (!records.length) return
+  if (records.length === 1) {
+    const rec = records[0]
+    const blob = await readPlain(rec)
+    if (!blob) return toast('That file could not be read from storage', 'bad')
+    const c = rec.caseId ? getState().cases.find((x) => x.id === rec.caseId) : null
+    const result = await download(blob, filenameFor(rec, s.filenameWithCase ? c?.number ?? null : null))
+    if (result !== 'cancelled') {
+      await markExported([rec.id])
+      toast(result === 'shared' ? 'Shared — export started' : 'Saved to Files')
+    }
+    return
+  }
+  await exportZip(records, 'dutylens-share')
+}
+
+export async function exportCase(caseId: string) {
+  const st = getState()
+  const c = st.cases.find((x) => x.id === caseId)
+  const owned = st.media.filter((m) => m.caseId === caseId)
+  if (!c || !owned.length) return toast('Nothing to export in that case', 'warn')
+  await exportZip(owned, `case-${safe(c.number)}`)
+}
+
+export async function exportZip(records: MediaRecord[], nameBase: string) {
+  const st = getState()
+  const zip = new ZipBuilder()
+  const manifest: unknown[] = []
+  let n = 0
+  for (const rec of records) {
+    const blob = await readPlain(rec)
+    if (!blob) continue
+    const c = rec.caseId ? st.cases.find((x) => x.id === rec.caseId) : null
+    const name = filenameFor(rec, st.settings.filenameWithCase ? c?.number ?? null : null)
+    await zip.add(`media/${name}`, blob)
+    manifest.push({
+      file: `media/${name}`,
+      id: rec.id,
+      capturedAt: new Date(rec.createdAt).toISOString(),
+      case: c?.number ?? null,
+      bytes: rec.bytes,
+      sha256: st.settings.exportChecksums ? await sha256(blob) : undefined,
+      source: rec.source,
+      edited: !!rec.edit,
+      metadata: st.settings.exportMetadata
+        ? { mime: rec.mime, width: rec.width, height: rec.height, exif: rec.exif.fromExif ? rec.exif : null }
+        : undefined,
+    })
+    n++
+  }
+  if (!n) return toast('Nothing could be read', 'bad')
+
+  if (st.settings.exportManifest) {
+    await zip.add('manifest.json', new Blob([JSON.stringify({ app: 'DutyLens', exportedAt: new Date().toISOString(), count: n, items: manifest }, null, 2)], { type: 'application/json' }))
+    const rows = ['file,capturedAt,case,bytes,sha256']
+    for (const m of manifest as { file: string; capturedAt: string; case: string | null; bytes: number; sha256?: string }[]) {
+      rows.push([m.file, m.capturedAt, m.case ?? '', m.bytes, m.sha256 ?? ''].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    }
+    await zip.add('manifest.csv', new Blob([rows.join('\n') as BlobPart], { type: 'text/csv' }))
+  }
+  const readme = [
+    'DutyLens export',
+    `Created: ${new Date().toISOString()}`,
+    `Items: ${n}`,
+    '',
+    'Files are the stored originals (or the edited derivative where one exists).',
+    'The manifest lists a SHA-256 checksum per file so an export can be verified later.',
+    'An export counts as "pending confirmed" until you know it reached its destination — DutyLens cannot see the share sheet result.',
+  ].join('\n')
+  await zip.add('README.txt', new Blob([readme], { type: 'text/plain' }))
+
+  const blob = zip.finish()
+  const stamp = new Date().toISOString().slice(0, 10)
+  const result = await download(blob, `${safe(nameBase)}-${stamp}.zip`)
+  if (result !== 'cancelled') {
+    await markExported(records.map((r) => r.id))
+    toast(`${n} item${n === 1 ? '' : 's'} packaged (${humanBytes(blob.size)}) — share started`)
+  }
+}
+
+/* -------------------------------------------------------------------- backup */
+
+export async function buildBackup(scope: 'all' | 'unexported' | { caseId: string }): Promise<Blob> {
+  const st = getState()
+  const records = scope === 'all' ? st.media : scope === 'unexported' ? st.media.filter((m) => !m.exportedAt) : st.media.filter((m) => m.caseId === scope.caseId)
+  const zip = new ZipBuilder()
+  const index: unknown[] = []
+  for (const rec of records) {
+    const blob = await readPlain(rec)
+    if (!blob) continue
+    const name = `media/${rec.id}.${rec.ext}`
+    await zip.add(name, blob)
+    index.push({ ...rec, file: name, sha256: await sha256(blob) })
+  }
+  await zip.add(
+    'dutylens-backup.json',
+    new Blob(
+      [
+        JSON.stringify(
+          {
+            app: 'DutyLens',
+            format: 1,
+            createdAt: new Date().toISOString(),
+            scope: typeof scope === 'string' ? scope : 'case',
+            encrypted: st.encryptionOn,
+            media: index,
+            cases: st.cases,
+            settings: st.settings,
+            counts: { media: index.length, cases: st.cases.length },
+            note: 'Originals only. Restore merges and never overwrites existing items.',
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: 'application/json' },
+    ),
+  )
+  return zip.finish()
+}
+
+export async function backupToFile(scope: 'all' | 'unexported' | { caseId: string }) {
+  const st = getState()
+  const estimated = st.media.reduce((n, m) => n + m.bytes, 0)
+  if (estimated > (st.health.quota - st.health.usage)) {
+    toast('Not enough free storage for a backup of that size', 'bad')
+    return
+  }
+  const blob = await buildBackup(scope)
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
+  const result = await download(blob, `dutylens-backup-${stamp}.dlbackup.zip`)
+  toast(
+    result === 'cancelled'
+      ? 'Backup cancelled'
+      : `Backup prepared (${humanBytes(blob.size)}). It counts as verified only once it is restored or re-imported.`,
+    result === 'cancelled' ? 'warn' : 'ok',
+  )
+}
+
+/* ------------------------------------------------------------------- restore */
+
+const FALLBACK_DB = 'dutylens-fallback'
+
+export async function restoreBackup(file: File): Promise<{ restored: number; skipped: number; errors: string[] }> {
+  const { unzip } = await import('./unzip')
+  const entries = await unzip(file)
+  const indexEntry = entries.find((e) => e.name === 'dutylens-backup.json')
+  if (!indexEntry) throw new Error('That file is not a DutyLens backup (no index found).')
+  const index = JSON.parse(await indexEntry.blob.text()) as {
+    media: (MediaRecord & { file: string })[]
+    cases: { id: string; number: string }[]
+    settings?: unknown
+  }
+  const st = getState()
+  const { idb } = await import('./idb')
+  const { writeMedia, writeThumb } = await import('./opfs')
+  const { imageSize, thumbnail } = await import('./media')
+  const { sniff, mimeFor } = await import('./media')
+
+  const caseMap = new Map<string, string>()
+  for (const c of index.cases ?? []) {
+    const existing = st.cases.find((x) => x.number === c.number)
+    if (existing) caseMap.set(c.id, existing.id)
+    else {
+      const { createCase } = await import('./store')
+      const made = await createCase(c.number, c as never)
+      if (made) caseMap.set(c.id, made.id)
+    }
+  }
+
+  let restored = 0
+  let skipped = 0
+  const errors: string[] = []
+  for (const rec of index.media ?? []) {
+    const entry = entries.find((e) => e.name === rec.file)
+    if (!entry) {
+      errors.push(`Missing file for ${rec.id.slice(0, 8)}`)
+      continue
+    }
+    const head = new Uint8Array(await entry.blob.slice(0, 16).arrayBuffer())
+    const mime = sniff(head) ?? mimeFor(rec.ext)
+    const sha = await sha256(entry.blob)
+    const existing = st.media.find((m) => m.id === rec.id)
+    if (existing) {
+      if (existing.sha256 === sha) {
+        skipped++
+        continue
+      }
+      const dup = st.media.find((m) => m.sha256 === sha)
+      if (dup) {
+        skipped++
+        continue
+      }
+    }
+    const id = existing ? `${rec.id}-${Date.now().toString(36)}` : rec.id
+    try {
+      await writeMedia(id, rec.ext, entry.blob)
+      const size = await imageSize(entry.blob)
+      await idb.put('media', {
+        ...rec,
+        id,
+        mime,
+        sha256: sha,
+        verifiedAt: Date.now(),
+        caseId: rec.caseId ? caseMap.get(rec.caseId) ?? null : null,
+        deletedAt: null,
+        encrypted: false,
+        missing: false,
+        checksumBad: false,
+      } as MediaRecord)
+      const thumb = await thumbnail(entry.blob)
+      if (thumb) await writeThumb(id, thumb)
+      void size
+      restored++
+    } catch (err) {
+      errors.push(`${rec.id.slice(0, 8)}: ${String(err)}`)
+    }
+  }
+  const { reloadMedia } = await import('./store')
+  await reloadMedia()
+  await idb.put('pending', { id: `restore-${Date.now()}`, desc: 'restore', startedAt: Date.now() })
+  await idb.del('pending', `restore-${Date.now()}`)
+  return { restored, skipped, errors }
+}
+
+export { FALLBACK_DB }
