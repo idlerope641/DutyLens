@@ -3,8 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "main": "scripts/serve.mjs",
+  "bin": { "dutylens": "scripts/serve.mjs" },
   "scripts": {
     "start": "node scripts/serve.mjs",
+    "shot": "node scripts/serve.mjs --screenshot shots/now.png",
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/postbuild-vercel.mjs",
     "build:vercel": "npm run build",

@@ -22,3 +22,6 @@ investigation.cany/
 /checked/
 /tmp/
 .vercel
+
+# screenshots from `npm run shot`
+/shots/

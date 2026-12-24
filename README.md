@@ -47,8 +47,12 @@ state library, no database engine.
 npm install
 npm run dev      # local, camera needs https or localhost
 npm run build    # type-check and build to dist/index.html (+ a /DutyLens/ copy)
-npm run preview  # serve the build locally
+npm start        # serve the build on :4173 (steps up if busy)
+npm run shot     # save a picture of it to shots/now.png, then exit
 ```
+
+The build is a static site in `dist/`; any static web server can host it, which
+is what Vercel and Pages do.
 
 ## Deploy
 

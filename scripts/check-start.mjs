@@ -37,6 +37,7 @@ try {
 const second = start(4300)
 await sleep(1200)
 const moved = /http:\/\/127\.0\.0\.1:4301/.test(second.output()) || /DutyLens 4301/.test(second.output())
+if (!moved) failures.push(`did not move off an occupied port: ${second.output()}`)
 if (!moved) failures.push('did not move off an occupied port')
 const alive = second.child.exitCode === null
 if (!alive) failures.push(`second start exited: ${second.output()}`)
