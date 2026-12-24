@@ -15,10 +15,14 @@ The app therefore never uses a hard-coded absolute path: `BASE_PATH` drives the
 build, and the manifest, icons and service worker are all relative.
 
 ## Vercel (production)
-- Project root is `app/`; `vercel.json` there sets the sub-path build and headers.
+- Project root directory is **`app`** and `vercel.json` lives inside it, so the
+  config travels with the code it configures.
 - Automatic production deploys on every push to `main`.
 - `BASE_PATH=/DutyLens/` is applied by the `build:vercel` script, **not** by a
   project environment variable, so the build cannot drift from the config.
+- First-time setup: `npx vercel@latest login`, then
+  `npx vercel@latest --cwd app link` against the existing project (do not create
+  a second one), then deploy. After that, pushes to `main` deploy on their own.
 
 ## GitHub Pages (backup, from `docs/`)
 ```

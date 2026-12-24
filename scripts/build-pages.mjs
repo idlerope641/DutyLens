@@ -34,7 +34,6 @@ await copy(DIST, DOCS)
 // Root-level worker with an explicit scope so it can still cache app assets.
 const sw = await readFile(join(DOCS, 'sw.js'), 'utf8')
 await writeFile(join(DOCS, 'sw.js'), sw.replace('const scopePath = new URL(self.registration.scope).pathname', 'const scopePath = "/DutyLens/"'))
-await rm(join(DIST, 'sw.js'), { force: true })
 
 await writeFile(join(DOCS, '.nojekyll'), '')
 console.log('docs/ updated')
