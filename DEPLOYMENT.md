@@ -19,8 +19,9 @@ Installed media lives in OPFS and IndexedDB, and browsers scope both to the
 Nothing in the app hard-codes an absolute path. `BASE_PATH` drives the build and
 the manifest, icons and worker are all scope-relative.
 
-On Vercel the site root rewrites to `/DutyLens/`, so a bare domain still lands on
-the app, while the app always runs at the canonical path.
+On Vercel the site root also serves the app directly (paths rebased, canonical
+links kept), so a bare domain boots instead of redirecting — the app still runs
+at the canonical `/DutyLens/` path.
 
 ## Vercel
 - **Root Directory = `app`** in the project settings (the repo root holds no app).

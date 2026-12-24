@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:vercel": "tsc -b && BASE_PATH=/DutyLens/ OUT_DIR=dist/DutyLens vite build && node scripts/postbuild-vercel.mjs",
+    "build": "tsc -b && BASE_PATH=/DutyLens/ OUT_DIR=dist/DutyLens vite build && node scripts/postbuild-vercel.mjs",
+    "build:vercel": "npm run build",
     "preview": "vite preview --port 4173 --strictPort"
   },
   "dependencies": {

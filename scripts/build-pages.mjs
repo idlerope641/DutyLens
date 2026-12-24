@@ -12,7 +12,8 @@ const DOCS = join(APP, 'docs')
 const DIST = join(APP, 'dist')
 
 console.log('building…')
-execFileSync('npx', ['vite', 'build', '--base=/DutyLens/', '--outDir=dist'], { cwd: APP, stdio: 'inherit' })
+// npm run build writes both layouts: /DutyLens/ (canonical) and a root entry.
+execFileSync('npm', ['run', 'build'], { cwd: APP, stdio: 'inherit' })
 
 await rm(DOCS, { recursive: true, force: true })
 await mkdir(DOCS, { recursive: true })
@@ -31,9 +32,20 @@ async function copy(from, to) {
 }
 await copy(DIST, DOCS)
 
-// Root-level worker with an explicit scope so it can still cache app assets.
-const sw = await readFile(join(DOCS, 'sw.js'), 'utf8')
-await writeFile(join(DOCS, 'sw.js'), sw.replace('const scopePath = new URL(self.registration.scope).pathname', 'const scopePath = "/DutyLens/"'))
+// One worker at the docs root, scoped to /DutyLens/, reached by both entries.
+const sw = await readFile(join(DIST, 'sw.js'), 'utf8')
+const scoped = sw.replace('const scopePath = new URL(self.registration.scope).pathname', 'const scopePath = "/DutyLens/"')
+await writeFile(join(DOCS, 'sw.js'), scoped)
+await writeFile(join(DOCS, 'DutyLens', 'sw.js'), scoped)
+
+// The root document must resolve against /DutyLens/, not the site root.
+for (const at of [join(DOCS, 'index.html'), join(DOCS, 'DutyLens', 'index.html')]) {
+  const html = await readFile(at, 'utf8')
+  await writeFile(
+    at,
+    html.replaceAll('"/assets/', '"/DutyLens/assets/').replaceAll('"/icons/', '"/DutyLens/icons/').replaceAll('"/manifest.webmanifest"', '"/DutyLens/manifest.webmanifest"'),
+  )
+}
 
 await writeFile(join(DOCS, '.nojekyll'), '')
-console.log('docs/ updated')
+console.log('docs/ updated (root entry + /DutyLens/)')

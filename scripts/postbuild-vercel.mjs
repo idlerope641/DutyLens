@@ -1,32 +1,29 @@
-// Vercel deploys into the domain root, but the app must live under /DutyLens/ so
-// its URLs match the Pages deployment. This replaces the stray root index.html
-// with a redirect and clears the duplicate root assets, leaving /DutyLens/ as
-// the only real route.
-import { rm, writeFile } from 'node:fs/promises'
+// Vercel serves a sub-path build from the project root, so after the real build
+// this makes the root entry work too: it writes the same document the /DutyLens/
+// copy serves, with paths rebased to the root. Nothing is deleted — /DutyLens/
+// stays the canonical route for installed copies — and the root document boots
+// the app directly rather than redirecting, so a plain-root host or static
+// preview runs properly.
+import { readFile, writeFile, cp } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
+const APP = join(DIST, 'DutyLens')
 
-await rm(join(DIST, 'icons'), { recursive: true, force: true })
-await rm(join(DIST, 'assets'), { recursive: true, force: true })
-await rm(join(DIST, 'manifest.webmanifest'), { force: true })
-await rm(join(DIST, 'sw.js'), { force: true })
+// Root-level copies of the assets, so the rebased document resolves them.
+await cp(join(APP, 'assets'), join(DIST, 'assets'), { recursive: true })
+await cp(join(APP, 'icons'), join(DIST, 'icons'), { recursive: true })
+await cp(join(APP, 'manifest.webmanifest'), join(DIST, 'manifest.webmanifest'))
+await cp(join(APP, 'sw.js'), join(DIST, 'sw.js'))
 
-await writeFile(
-  join(DIST, 'index.html'),
-  `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>DutyLens</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="canonical" href="/DutyLens/" />
-    <script>location.replace('/DutyLens/' + location.search + location.hash)</script>
-    <style>body{margin:0;height:100vh;display:grid;place-items:center;background:#070b12;color:#c9d6ea;font:16px system-ui,sans-serif}a{color:#6aa9ff}</style>
-  </head>
-  <body><p>Opening <a href="/DutyLens/">DutyLens</a>…</p></body>
-</html>
-`,
-)
-console.log('root redirect written, /DutyLens/ is the only route')
+const rootHtml = await readFile(join(APP, 'index.html'), 'utf8')
+const rooted = rootHtml
+  .replaceAll('"/DutyLens/assets/', '"/assets/')
+  .replaceAll('"./icons/', '"/icons/')
+  .replaceAll('"./manifest.webmanifest"', '"/manifest.webmanifest"')
+  .replace('</head>', '    <link rel="canonical" href="/DutyLens/" />\n  </head>')
+
+await writeFile(join(DIST, 'index.html'), rooted)
+
+console.log('root entry boots the app; /DutyLens/ stays canonical')
