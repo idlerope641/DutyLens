@@ -27,7 +27,7 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 }
 
-const server = createServer(async (req, res) => {
+const handler = async (req, res) => {
   let path = decodeURIComponent(req.url.split('?')[0])
   if (path.endsWith('/')) path += 'index.html'
   // Keep requests inside dist/.
@@ -49,8 +49,23 @@ const server = createServer(async (req, res) => {
       res.writeHead(404, { 'content-type': 'text/plain' }).end('Build first: npm run build')
     }
   }
-})
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`DutyLens on http://localhost:${PORT}/`)
-})
+const server = createServer(handler)
+
+// If the port is busy, walk upwards instead of dying: a start command that
+// exits is indistinguishable from having no build at all.
+function listen(port, tries = 12) {
+  server.once('error', (err) => {
+    if (err.code === 'EADDRINUSE' && tries > 0) listen(port + 1, tries - 1)
+    else {
+      console.error(err.message)
+      process.exit(1)
+    }
+  })
+  server.listen(port, HOST, () => {
+    const shown = HOST === '0.0.0.0' ? 'localhost' : HOST
+    console.log(`DutyLens ${port}\n  http://${shown}:${port}/`)
+  })
+}
+listen(PORT)
