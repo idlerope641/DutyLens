@@ -132,6 +132,18 @@ export function useCamera(options: { resolution: { width: number; height: number
       setStream(s)
       setError(null)
       const track = s.getVideoTracks()[0]
+      // Ask for the largest frame the sensor will give. The ideal size can be
+      // ignored, and the capabilities are the only honest source of the maximum.
+      const caps = track?.getCapabilities?.() as
+        | { width?: { max?: number }; height?: { max?: number } }
+        | undefined
+      const maxW = caps?.width?.max
+      const maxH = caps?.height?.max
+      if (track && maxW && maxH && (maxW > resolution.width || maxH > resolution.height)) {
+        await track
+          .applyConstraints({ width: { ideal: maxW }, height: { ideal: maxH } })
+          .catch(() => undefined)
+      }
       setCaps(track ? readCaps(track) : {})
       const range = zoomRange(track)
       setZoomState(range ? range[0] : 1)
