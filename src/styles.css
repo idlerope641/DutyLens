@@ -1440,3 +1440,14 @@ select.input {
   font-size: 13px;
 }
 .sheet-empty svg { width: 34px; height: 34px; }
+
+/* An unsized icon inside the field grows to the field's height and fills solid. */
+.lib-search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke: var(--text-3);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
