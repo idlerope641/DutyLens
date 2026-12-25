@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, createCase, updateCase, deleteCase, assignCase, mediaUrl, toast, setActiveCase, setSel, setScreen } from '../lib/store'
-import { fmtDay } from '../lib/media'
 import Icon from '../components/Icon'
 import type { CaseRecord, MediaRecord } from '../lib/types'
 
