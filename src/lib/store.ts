@@ -699,10 +699,16 @@ export async function restore(ids: string[]) {
 export async function purge(ids: string[]) {
   for (const id of ids) {
     const rec = await idb.get<MediaRecord>('media', id)
-    if (rec) await opfs.deleteMedia(rec.id, rec.ext)
-    await opfs.deleteThumb(id)
+    // Storage cleanup can fail on a missing file; the record must still go, or
+    // the item stays in the list and the count lies.
+    try {
+      if (rec) await opfs.deleteMedia(rec.id, rec.ext)
+      await opfs.deleteThumb(id)
+      await settingSet(`k.${id}`, null)
+    } catch {
+      /* keep going: the record is what shows */
+    }
     await idb.del('media', id)
-    await settingSet(`k.${id}`, null)
     forgetUrl(id)
     await audit('delete', 'Permanently removed', { mediaId: id })
   }
