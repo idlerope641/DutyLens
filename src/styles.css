@@ -1646,3 +1646,10 @@ select.input {
 
 /* On the camera screen the banner sits above the shutter, not over it. */
 .cam .save-banner { bottom: calc(var(--safe-b) + 210px); }
+
+.cam-hint {
+  text-align: center;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0 0 10px;
+}

@@ -409,6 +409,9 @@ export default function Camera() {
           </div>
         )}
 
+        {system && lastUrl && (
+          <p className="cam-hint">Tap to shoot again</p>
+        )}
         <button
           className={`shutter ${recording ? 'rec' : ''}`}
           onClick={onShutter}
