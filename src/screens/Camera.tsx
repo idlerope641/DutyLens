@@ -133,7 +133,7 @@ export default function Camera() {
   useEffect(() => {
     // The shot is already stored by the time this fires; asking now is not in
     // the way. A refusal just leaves the sheet in charge.
-    if (!system || previewAllowed) return
+    if (system || previewAllowed) return
     const warm = async () => {
       try {
         const s = await navigator.mediaDevices.getUserMedia({ video: true })
