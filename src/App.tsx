@@ -1,7 +1,8 @@
-import { useEffect, useState, useRef } from 'react'
-import { init, useStore, setScreen, toast, lock, unlock, enableEncryption } from './lib/store'
+import { useEffect, useRef, useState } from 'react'
+import { init, saveCapture, useStore, setScreen, toast, lock, unlock, enableEncryption } from './lib/store'
+import { openCapture, registerCapture } from './lib/capture'
 import Library from './screens/Library'
-import { saveCapture, storageWarnLevel } from './lib/store'
+import Camera from './screens/Camera'
 import Cases from './screens/Cases'
 import Settings from './screens/Settings'
 import Editor from './screens/Editor'
@@ -16,10 +17,39 @@ export default function App() {
   const updateReady = useStore((s) => s.updateReady)
   const encryptionOn = useStore((s) => s.encryptionOn)
   const bootError = useStore((s) => s.bootError)
-  const photoInput = useRef<HTMLInputElement>(null)
-  const videoInput = useRef<HTMLInputElement>(null)
-  const [captureMenu, setCaptureMenu] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const captureMethod = useStore((s) => s.settings.captureMethod)
+
+  // One pair of inputs for the whole app: the dock can click them inside the tap.
+  const photoInput = useRef<HTMLInputElement>(null)
+  const clipInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    registerCapture((kind) => (kind === 'video' ? clipInput : photoInput).current?.click())
+    return () => registerCapture(null)
+  }, [])
+
+  // Opened cold: land on the camera rather than the library. The picker needs a
+  // gesture, so it is attempted here too — iOS takes it when it will, and the
+  // tap on the frame covers it when it will not.
+  const landed = useRef(false)
+  useEffect(() => {
+    if (!ready || landed.current) return
+    landed.current = true
+    if (captureMethod !== 'system' || location.search) return
+    setScreen('camera')
+    openCapture('photo')
+  }, [ready, captureMethod])
+
+  async function stored(file: File, kind: 'photo' | 'video') {
+    try {
+      await saveCapture({ blob: file, kind, source: 'system', originalName: file.name })
+      window.dispatchEvent(new Event('dl-captured'))
+      toast('Saved to your library')
+    } catch {
+      toast('Could not save that', 'bad')
+    }
+  }
 
   useEffect(() => {
     void init()
@@ -28,8 +58,7 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const s = params.get('screen')
-    if (s === 'camera') setScreen('library')
-    else if (s === 'library' || s === 'cases') setScreen(s)
+    if (s === 'camera' || s === 'library' || s === 'cases') setScreen(s)
     // deep links from other apps
     const onOpen = (e: Event) => {
       const detail = (e as CustomEvent<string>).detail
@@ -101,25 +130,55 @@ export default function App() {
           <button className="btn tiny" onClick={() => location.reload()}>Reload</button>
         </div>
       )}
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        style={{ position: 'fixed', top: 0, left: 0, width: 1, height: 1, opacity: 0, zIndex: -1 }}
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) void stored(f, 'photo')
+        }}
+      />
+      <input
+        ref={clipInput}
+        type="file"
+        accept="video/*"
+        capture="environment"
+        style={{ position: 'fixed', top: 0, left: 0, width: 1, height: 1, opacity: 0, zIndex: -1 }}
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) void stored(f, 'video')
+        }}
+      />
+
       {screen === 'library' && <Library />}
       {screen === 'cases' && <Cases />}
       {screen === 'settings' && <Settings />}
-      {screen === 'camera' && <Library />}
-      <input ref={photoInput} type="file" accept="image/*" capture="environment" style={{position:'absolute',width:1,height:1,opacity:0,left:-9999}} onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (await storageWarnLevel() === 'block') { toast('Not enough storage to save a new capture', 'bad'); return }; await saveCapture({blob:f,kind:'photo',source:'system',originalName:f.name}); setScreen('library') }} />
-      <input ref={videoInput} type="file" accept="video/*" capture="environment" style={{position:'absolute',width:1,height:1,opacity:0,left:-9999}} onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (await storageWarnLevel() === 'block') { toast('Not enough storage to save a new capture', 'bad'); return }; await saveCapture({blob:f,kind:'video',source:'system',originalName:f.name}); setScreen('library') }} />
+      {screen === 'camera' && <Camera />}
 
-      {(
+      {screen !== 'camera' && (
         <nav className="dock">
           <div className="dock-inner">
             <button className={screen === 'library' ? 'on' : ''} onClick={() => setScreen('library')} aria-label="Library">
               <Icon name="library" />
               Library
             </button>
-            <button className={`center ${screen === ('camera' as string) ? 'on' : ''}`} onClick={() => photoInput.current?.click()} aria-label="Camera">
+            <button
+              className={`center ${screen === ('camera' as string) ? 'on' : ''}`}
+              onClick={() => {
+                setScreen('camera')
+                // Same tap, so iOS still counts it as the gesture.
+                if (captureMethod === 'system') openCapture('photo')
+              }}
+              aria-label="Camera"
+            >
               <Icon name="camera" />
               Camera
             </button>
-            <button onClick={() => setCaptureMenu(!captureMenu)} aria-label="Video"><Icon name="camera" />Video</button>
             <button className={screen === 'cases' ? 'on' : ''} onClick={() => setScreen('cases')} aria-label="Cases">
               <Icon name="cases" />
               Cases
@@ -128,7 +187,6 @@ export default function App() {
         </nav>
       )}
 
-      {captureMenu && <div className="card" style={{position:'fixed',bottom:'calc(var(--nav-h) + var(--safe-b) + 16px)',left:16,right:16,zIndex:60}}><button className="btn wide" onClick={() => {setCaptureMenu(false); videoInput.current?.click()}}>Record video</button><button className="btn wide" onClick={() => setCaptureMenu(false)}>Cancel</button></div>}
       {screen === 'library' && (
         <button className="icon-btn" style={{ position: 'fixed', top: 'calc(var(--safe-t) + 14px)', right: 16, zIndex: 30 }} aria-label="Settings" onClick={() => setScreen('settings')}>
           <Icon name="gear" />

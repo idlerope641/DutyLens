@@ -4,6 +4,7 @@ import { useStore, saveCapture, toast, resetSave, setScreen, mediaUrl } from '..
 import { storageWarnLevel } from '../lib/store'
 import { isIOS } from '../lib/media'
 import Icon from '../components/Icon'
+import { openCapture } from '../lib/capture'
 import type { Settings } from '../lib/types'
 
 type Mode = 'photo' | 'video' | 'slo' | 'time'
@@ -35,10 +36,7 @@ export default function Camera() {
   const chunksRef = useRef<Blob[]>([])
   const startedRef = useRef(0)
   const timerRef = useRef<number>()
-  const sheetTimer = useRef<number>()
-  const photoInput = useRef<HTMLInputElement>(null)
-  const clipInput = useRef<HTMLInputElement>(null)
-  const system: boolean = true
+  const system = settings.captureMethod === 'system'
 
   // Stills are grabbed straight off the stream, so a photo uses the largest
   // frame the phone will give, not the (much smaller) video size.
@@ -55,11 +53,7 @@ export default function Camera() {
     // Nothing opens the camera by itself. In sheet mode no stream exists at
     // all; in in-app mode the preview waits for the Start preview tap. Either
     // way, arriving on this screen never asks for permission.
-    if (system) {
-      setPreviewAsked(false)
-      cam.stop()
-      return
-    }
+    if (system) return
     if (previewAsked) void cam.start()
     return () => cam.stop()
     // mode is in here so switching to photos re-negotiates at photo size
@@ -84,6 +78,17 @@ export default function Camera() {
   }, [save.status])
 
   useEffect(() => {
+    const onVis = () => {
+      if (!previewAsked) return
+      if (document.hidden) cam.stop()
+      else void cam.start()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
     if (!recording) return
     timerRef.current = window.setInterval(() => setElapsed(Date.now() - startedRef.current), 250)
     return () => window.clearInterval(timerRef.current)
@@ -100,13 +105,16 @@ export default function Camera() {
     }
   }, [lastThumb?.id])
 
+  const openPhoneCamera = useCallback(() => {
+    openCapture(mode === 'video' || mode === 'slo' || mode === 'time' ? 'video' : 'photo')
+  }, [mode])
+
   const shoot = useCallback(async () => {
     if (system) {
-      // No stream and no timer: the sheet is opened and the picker's own change
-      // event drives the save, so getUserMedia is never touched here.
+      // The picker is opened from the tap itself and its change event saves the
+      // file, so getUserMedia is never touched in this mode.
       if (busy) return
-      if (mode === 'video' || mode === 'slo' || mode === 'time') clipInput.current?.click()
-      else photoInput.current?.click()
+      openPhoneCamera()
       return
     }
     const video = cam.videoRef.current
@@ -167,24 +175,6 @@ export default function Camera() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, settings, level, system, busy, cam.facing, cam.track, cam.videoRef])
 
-  async function fromSheet(file: File, kind: 'photo' | 'video') {
-    // The capacity check runs here too, so the sheet path is guarded like the
-    // preview path. The file itself is stored untouched.
-    const levelNow = await storageWarnLevel()
-    setLevel(levelNow)
-    if (levelNow === 'block') {
-      toast('Not enough storage to save a new capture', 'bad')
-      return
-    }
-    try {
-      // No toast here: saveCapture only resolves after the checksum compare, and
-      // the banner reports "Saved and verified" from that result.
-      await saveCapture({ blob: file, kind, source: 'system', originalName: file.name })
-    } catch {
-      toast('Could not save that', 'bad')
-    }
-  }
-
   function startRecording() {
     const stream = cam.stream
     if (!stream) return
@@ -226,56 +216,32 @@ export default function Camera() {
   }
 
   const zoomRangeVals = zoomRange(cam.track)
-  const stopped = !system && !!cam.error
+  const stopped = !!cam.error
 
   return (
     <div className="cam">
       <div className={`viewfinder ${cam.facing === 'user' && settings.mirrorFront ? 'mirror' : ''}`}>
         <video ref={cam.videoRef} playsInline muted autoPlay hidden={system} />
 
-        {/* Sheet mode has no stream, so the last shot fills the frame instead
-            of leaving a black hole. */}
-        {system && lastUrl && <img className="sheet-backdrop" src={lastUrl} alt="" />}
-        {system && !lastUrl && (
-          <div className="sheet-empty">
-            <Icon name="camera" />
-            <span>Tap the shutter</span>
-          </div>
+        {system && (
+          <button className="sheet-stage" onClick={() => openPhoneCamera()} aria-label="Open the iPhone camera">
+            {lastUrl ? (
+              <img className="sheet-backdrop" src={lastUrl} alt="" />
+            ) : (
+              <span className="sheet-invite">
+                <Icon name="camera" />
+                Tap to open the iPhone camera
+              </span>
+            )}
+          </button>
         )}
-
-        <input
-          ref={photoInput}
-          type="file"
-          accept="image/*"
-          capture={cam.facing === 'user' ? 'user' : 'environment'}
-          style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: 0, top: 0, pointerEvents: 'none' }}
-          onChange={(e) => {
-            window.clearTimeout(sheetTimer.current)
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) void fromSheet(f, 'photo')
-          }}
-        />
-        <input
-          ref={clipInput}
-          type="file"
-          accept="video/*"
-          capture={cam.facing === 'user' ? 'user' : 'environment'}
-          style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: 0, top: 0, pointerEvents: 'none' }}
-          onChange={(e) => {
-            window.clearTimeout(sheetTimer.current)
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) void fromSheet(f, 'video')
-          }}
-        />
-        <div className="grid-overlay">
+        {!system && <div className="grid-overlay">
           <i style={{ left: '33.33%', top: 0, bottom: 0, width: 1 }} />
           <i style={{ left: '66.66%', top: 0, bottom: 0, width: 1 }} />
           <i style={{ top: '33.33%', left: 0, right: 0, height: 1 }} />
           <i style={{ top: '66.66%', left: 0, right: 0, height: 1 }} />
-        </div>
-        {settings.level && <div className="level-line"><b /></div>}
+        </div>}
+        {!system && settings.level && <div className="level-line"><b /></div>}
         {focused && (
           <span
             style={{
@@ -301,40 +267,6 @@ export default function Camera() {
           <span className="glass-pill" style={{ position: 'absolute', top: 'calc(var(--safe-t) + 62px)', left: '50%', transform: 'translateX(-50%)', zIndex: 5, background: 'rgba(200,40,36,.85)', borderColor: 'transparent' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fff' }} className="spin" /> {fmtDur(elapsed)}
           </span>
-        )}
-        {system && (
-          <p
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 14,
-              textAlign: 'center',
-              fontSize: 12,
-              color: 'rgba(255,255,255,.62)',
-              zIndex: 2,
-            }}
-          >
-            The shutter opens the iPhone camera
-          </p>
-        )}
-        {system && (
-          <p
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 'calc(var(--safe-t) + 12px)',
-              textAlign: 'center',
-              fontSize: 11,
-              letterSpacing: 0.4,
-              textTransform: 'uppercase',
-              color: 'rgba(255,255,255,.5)',
-              zIndex: 2,
-            }}
-          >
-            iPhone camera
-          </p>
         )}
       </div>
 
@@ -456,7 +388,7 @@ export default function Camera() {
             </button>
           )}
 
-          <button className={`shutter ${recording ? 'rec' : ''}`} onClick={onShutter} disabled={busy || (!system && !!cam.error)} aria-label={recording ? 'Stop recording' : mode === 'photo' ? 'Take photo' : 'Start recording'}>
+          <button className={`shutter ${recording ? 'rec' : ''}`} onClick={onShutter} disabled={busy || !!cam.error} aria-label={recording ? 'Stop recording' : mode === 'photo' ? 'Take photo' : 'Start recording'}>
             <span className="dot" />
           </button>
 
@@ -569,10 +501,19 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         ))}
       </div>
 
-      <h4>Camera</h4>
-      <p className="tiny">iPhone system camera. Photos and videos are saved to DutyLens.</p>
+      <h4>Capture method</h4>
+      <div className="chips">
+        {(['integrated', 'system'] as const).map((m) => (
+          <button key={m} className={`chip ${settings.captureMethod === m ? 'on' : ''}`} onClick={() => void updateSettings({ captureMethod: m })}>
+            {m === 'integrated' ? 'DutyLens camera' : 'iPhone camera'}
+          </button>
+        ))}
+      </div>
+      <p className="tiny" style={{ opacity: 0.55, marginTop: 6 }}>
+        iPhone camera opens the phone's own capture screen and keeps the full-size still: no browser camera stream and no permission prompt. DutyLens camera shows a live preview inside the app, but each photo is a video frame, and it needs camera permission.
+      </p>
 
-      {false && mode !== 'photo' && (
+      {mode !== 'photo' && (
         <>
           <h4>Video</h4>
           <div className="chips">
@@ -593,7 +534,6 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         </>
       )}
 
-      <div hidden>
       <h4>Toggles</h4>
       <div className="chips">
         <button className={`chip ${settings.grid ? 'on' : ''}`} onClick={() => void updateSettings({ grid: !settings.grid })}>Grid</button>
@@ -625,7 +565,6 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
           <div>HEIC / RAW / Live Photo: not available to browsers — captured as JPEG instead.</div>
         </div>
       )}
-      </div>
     </div>
   )
 }

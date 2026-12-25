@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, setScreen, getState, mediaUrl, trash, assignCase, setSel, type State } from '../lib/store'
 import { fmtDay, fmtTime, fmtDateTime, fmtLongDate, humanBytes } from '../lib/media'
+import { openCapture } from '../lib/capture'
 import Icon from '../components/Icon'
 import type { MediaRecord } from '../lib/types'
 
@@ -152,7 +153,16 @@ export default function Library() {
       {groups.length === 0 ? (
         <div className="empty-grid">
           {Array.from({ length: 9 }, (_, i) => (
-            <button key={i} className="tile empty-tile" onClick={() => setScreen('camera')} aria-label="Open camera">
+            <button
+              key={i}
+              className="tile empty-tile"
+              onClick={() => {
+                setScreen('camera')
+                // the tap itself is the gesture the picker needs
+                openCapture('photo')
+              }}
+              aria-label="Open camera"
+            >
               {i === 0 && <Icon name="camera" />}
             </button>
           ))}
