@@ -80,16 +80,16 @@ export default function Library() {
 
   // The date under the title follows the scroll: whichever day group is at the
   // top is the one shown, so it reads like a running header.
-  const [activeDay, setActiveDay] = useState('')
+  const [activeMs, setActiveMs] = useState(0)
   useEffect(() => {
     const find = () => {
       const heads = Array.from(document.querySelectorAll<HTMLElement>('[data-day]'))
-      if (!heads.length) return setActiveDay('')
-      let current = heads[0].dataset.day ?? ''
+      if (!heads.length) return setActiveMs(0)
+      let current = Number(heads[0].dataset.day ?? 0)
       for (const h of heads) {
-        if (h.getBoundingClientRect().top <= 130) current = h.dataset.day ?? current
+        if (h.getBoundingClientRect().top <= 130) current = Number(h.dataset.day ?? current)
       }
-      setActiveDay(current)
+      setActiveMs(current)
     }
     find()
     let frame = 0
@@ -114,7 +114,7 @@ export default function Library() {
           <button className="lib-select" onClick={() => setSel([list[0].id])}>Select</button>
         )}
         <h1 className="lib-title">Duty Photos</h1>
-        <p className="lib-date">{activeDay || fmtLongDate(Date.now())}</p>
+        <p className="lib-date">{fmtLongDate(activeMs || Date.now())}</p>
       </header>
 
       <input
@@ -211,7 +211,7 @@ export default function Library() {
       ) : (
         groups.map((g) => (
           <section key={g.day}>
-            <h2 className="date-head" data-day={g.day}>
+            <h2 className="date-head" data-day={String(g.items[0]?.createdAt ?? Date.now())}>
               <span>{g.day}</span>
               <span className="dim">{g.items.length}</span>
             </h2>

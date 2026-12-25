@@ -1626,8 +1626,8 @@ select.input {
 .lib-head { position: relative; }
 .lib-select {
   position: absolute;
-  top: 6px;
-  right: 0;
+  top: 4px;
+  right: 70px;
   padding: 7px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
