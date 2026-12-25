@@ -185,7 +185,7 @@ export default function Camera() {
           type="file"
           accept="image/*"
           capture="environment"
-          hidden
+          style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999, top: 0 }}
           onChange={(e) => {
             const f = e.target.files?.[0]
             e.target.value = ''
@@ -197,7 +197,7 @@ export default function Camera() {
           type="file"
           accept="video/*"
           capture="environment"
-          hidden
+          style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999, top: 0 }}
           onChange={(e) => {
             const f = e.target.files?.[0]
             e.target.value = ''
