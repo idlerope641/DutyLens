@@ -4,6 +4,17 @@ import { deflateSync } from 'node:zlib'
 import { writeFileSync, mkdirSync } from 'node:fs'
 
 const OUT = new URL('../public/icons/', import.meta.url)
+// A supplied icon-source.png wins: the procedural drawing below is only a
+// fallback for when there is no artwork.
+import { existsSync, copyFileSync } from 'node:fs'
+if (existsSync(new URL('icon-source.png', OUT))) {
+  for (const size of [180, 192, 512]) {
+    copyFileSync(new URL('icon-source.png', OUT), new URL(`icon-${size}.png`, OUT))
+    console.log(`kept icon-${size}.png from icon-source.png`)
+  }
+  copyFileSync(new URL('icon-source.png', OUT), new URL('icon-maskable-512.png', OUT))
+  process.exit(0)
+}
 mkdirSync(OUT, { recursive: true })
 
 const crcTable = (() => {
