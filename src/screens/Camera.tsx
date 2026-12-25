@@ -55,7 +55,12 @@ export default function Camera() {
     // Nothing opens the camera by itself. In sheet mode the phone is asked at
     // the shutter; in in-app mode the preview waits for a tap. Either way no
     // permission prompt appears just from arriving on this screen.
-    if (!system || previewAsked) void cam.start()
+    if (!system) {
+      setPreviewAsked(true)
+      void cam.start()
+    } else if (previewAsked) {
+      void cam.start()
+    }
     return () => cam.stop()
     // mode is in here so switching to photos re-negotiates at photo size
     // eslint-disable-next-line react-hooks/exhaustive-deps
