@@ -127,7 +127,9 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
-  captureMethod: 'integrated',
+  // The system sheet is the default: no camera permission prompt at all. The
+  // in-app preview stays one tap away in Settings.
+  captureMethod: 'system',
   grid: false,
   level: true,
   aspect: '4:3',
