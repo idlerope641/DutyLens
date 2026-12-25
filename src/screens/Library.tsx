@@ -131,7 +131,7 @@ export default function Library() {
             {selecting ? <Icon name="close" /> : 'Select'}
           </button>
         )}
-        <h1 className="lib-title">Duty Photos</h1>
+        <h1 className="lib-title">Photos</h1>
         <p className="lib-date">{fmtLongDate(activeMs || Date.now())}</p>
       </header>
 
