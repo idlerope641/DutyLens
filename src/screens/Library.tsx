@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, setScreen, getState, mediaUrl, trash, assignCase, setSel, createCase, toggleFavorite, type State } from '../lib/store'
-import { fmtDay, fmtTime, fmtDateTime, fmtLongDate, humanBytes } from '../lib/media'
+import { fmtDay, fmtTime, fmtLongDate, humanBytes } from '../lib/media'
 import { openCapture } from '../lib/capture'
 import { CaseForm } from './Cases'
 import Icon from '../components/Icon'
