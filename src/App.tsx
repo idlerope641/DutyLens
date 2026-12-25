@@ -19,6 +19,7 @@ export default function App() {
   const bootError = useStore((s) => s.bootError)
   const [editId, setEditId] = useState<string | null>(null)
   const captureMethod = useStore((s) => s.settings.captureMethod)
+  const aspectNow = useStore((s) => s.settings.aspect)
 
   // One pair of inputs for the whole app: the dock can click them inside the tap.
   const photoInput = useRef<HTMLInputElement>(null)
@@ -41,9 +42,37 @@ export default function App() {
     openCapture('photo')
   }, [ready, captureMethod])
 
+  // The sheet always hands back the full frame; an aspect is applied here.
+  async function cropped(file: File): Promise<Blob> {
+    const aspect = aspectNow
+    if (aspect === '4:3' || !file.type.startsWith('image/')) return file
+    try {
+      const bmp = await createImageBitmap(file)
+      const target = aspect === '1:1' ? 1 : 16 / 9
+      let w = bmp.width
+      let h = Math.round(w / target)
+      if (h > bmp.height) {
+        h = bmp.height
+        w = Math.round(h * target)
+      }
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return file
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(bmp, (bmp.width - w) / 2, (bmp.height - h) / 2, w, h, 0, 0, w, h)
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.95))
+      return blob ?? file
+    } catch {
+      return file
+    }
+  }
+
   async function stored(file: File, kind: 'photo' | 'video') {
     try {
-      await saveCapture({ blob: file, kind, source: 'system', originalName: file.name })
+      const blob = kind === 'photo' ? await cropped(file) : file
+      await saveCapture({ blob, kind, source: 'system', originalName: file.name })
       window.dispatchEvent(new Event('dl-captured'))
       toast('Saved to your library')
     } catch {

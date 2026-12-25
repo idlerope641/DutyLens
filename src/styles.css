@@ -1494,3 +1494,25 @@ select.input {
   stroke: currentColor;
   stroke-width: 1.6;
 }
+
+/* The small pull-up handle above the modes, as on the phone's own camera. */
+.modes-pull-wrap {
+  display: grid;
+  place-items: center;
+}
+.modes-pull {
+  width: 42px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.5);
+}
+.modes-pull svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+}

@@ -114,6 +114,15 @@ export default function Camera() {
       // The picker is opened from the tap itself and its change event saves the
       // file, so getUserMedia is never touched in this mode.
       if (busy) return
+      if (settings.selfTimer) {
+        setBusy(true)
+        for (let i = settings.selfTimer; i > 0; i--) {
+          setCountdown(i)
+          await new Promise((r) => setTimeout(r, 1000))
+        }
+        setCountdown(0)
+        setBusy(false)
+      }
       openPhoneCamera()
       return
     }
@@ -369,6 +378,11 @@ export default function Camera() {
           </div>
         )}
 
+        <div className="modes-pull-wrap">
+          <button className="modes-pull" onClick={() => setSheet(true)} aria-label="Capture settings">
+            <Icon name="chevron" />
+          </button>
+        </div>
         <div className="modes">
           {(['video', 'photo'] as Mode[]).map((m) => (
             <button key={m} className={mode === m ? 'on' : ''} onClick={() => !recording && setMode(m)}>
@@ -534,12 +548,26 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         </>
       )}
 
+      <h4>Aspect</h4>
+      <div className="chips">
+        {(['4:3', '16:9', '1:1'] as const).map((a) => (
+          <button key={a} className={`chip ${settings.aspect === a ? 'on' : ''}`} onClick={() => void updateSettings({ aspect: a })}>{a}</button>
+        ))}
+      </div>
+      <p className="tiny" style={{ opacity: 0.55, marginTop: 6 }}>
+        Cropped when saved. The phone always hands back its full frame.
+      </p>
+
       <h4>Toggles</h4>
       <div className="chips">
-        <button className={`chip ${settings.grid ? 'on' : ''}`} onClick={() => void updateSettings({ grid: !settings.grid })}>Grid</button>
-        <button className={`chip ${settings.level ? 'on' : ''}`} onClick={() => void updateSettings({ level: !settings.level })}>Level</button>
-        <button className={`chip ${settings.mirrorFront ? 'on' : ''}`} onClick={() => void updateSettings({ mirrorFront: !settings.mirrorFront })}>Mirror front</button>
         <button className={`chip ${settings.selfTimer ? 'on' : ''}`} onClick={() => void updateSettings({ selfTimer: settings.selfTimer ? 0 : 3 })}>Timer {settings.selfTimer ? `${settings.selfTimer}s` : 'off'}</button>
+        {settings.captureMethod === 'integrated' && (
+          <>
+            <button className={`chip ${settings.grid ? 'on' : ''}`} onClick={() => void updateSettings({ grid: !settings.grid })}>Grid</button>
+            <button className={`chip ${settings.level ? 'on' : ''}`} onClick={() => void updateSettings({ level: !settings.level })}>Level</button>
+            <button className={`chip ${settings.mirrorFront ? 'on' : ''}`} onClick={() => void updateSettings({ mirrorFront: !settings.mirrorFront })}>Mirror front</button>
+          </>
+        )}
       </div>
 
       {cam.caps.zoom && (
