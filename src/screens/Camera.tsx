@@ -366,9 +366,6 @@ export default function Camera() {
       )}
 
       <div className="cam-top">
-        <button className="glass-pill round" onClick={() => setScreen('library')} aria-label="Library">
-          <Icon name="library" />
-        </button>
         <button
           className={`glass-pill ${activeCase ? 'active-case' : ''}`}
           onClick={() => setSheet(true)}
