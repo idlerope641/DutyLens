@@ -8,9 +8,11 @@ no analytics. Originals stay on the device unless you export them.
 
 ## What it does
 
-- **Camera** — in-app viewfinder through `getUserMedia`, plus a hand-off to the
-  iPhone camera sheet through a file capture input. Both write into the same
-  library, never into Photos.
+- **Camera** — the iPhone's own capture sheet by default (full-size file, no
+  browser stream, no permission prompt), plus an optional in-app preview through
+  `getUserMedia` that uses `ImageCapture.takePhoto()` when the browser supports it
+  and falls back to a cropped video frame. Both write into the same library,
+  never into Photos.
 - **Verified saving** — every capture is hashed (SHA-256), journalled as pending,
   written to origin-private storage, re-read and compared, and only then
   committed and confirmed. A failed verify never reports success.

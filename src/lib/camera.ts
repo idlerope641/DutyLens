@@ -98,6 +98,8 @@ export function useCamera(options: { resolution: { width: number; height: number
   const [error, setError] = useState<CamError>(null)
   const [zoom, setZoomState] = useState(1)
   const [torch, setTorchState] = useState(false)
+  const pending = useRef<Promise<void> | null>(null)
+  const streamFacing = useRef<'environment' | 'user' | null>(null)
   const { resolution, fps, audio } = options
 
   const stop = stopStream()
@@ -106,6 +108,7 @@ export function useCamera(options: { resolution: { width: number; height: number
     return () => {
       streamRef.current?.getTracks().forEach((t) => t.stop())
       streamRef.current = null
+      streamFacing.current = null
       setStream(null)
       setCaps({})
       setTorchState(false)
@@ -117,45 +120,70 @@ export function useCamera(options: { resolution: { width: number; height: number
       setError(location.protocol === 'http:' && location.hostname !== 'localhost' ? 'insecure' : 'unknown')
       return
     }
-    streamRef.current?.getTracks().forEach((t) => t.stop())
+    // One request at a time: a second getUserMedia while the first is still
+    // pending races it and can leave the older stream orphaned.
+    if (pending.current) await pending.current
+    if (streamRef.current?.getVideoTracks()[0]?.readyState === 'live') {
+      // A live stream of the same side is reused, so returning to the screen or
+      // switching mode does not prompt again.
+      if (streamFacing.current === facingMode) {
+        if (videoRef.current && videoRef.current.srcObject !== streamRef.current) {
+          videoRef.current.srcObject = streamRef.current
+          await videoRef.current.play().catch(() => undefined)
+        }
+        return
+      }
+      streamRef.current.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+      setStream(null)
+    }
+    const run = (async () => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({
+          audio,
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: resolution.width },
+            height: { ideal: resolution.height },
+            frameRate: { ideal: fps },
+          },
+        })
+        streamRef.current = s
+        streamFacing.current = facingMode
+        setStream(s)
+        setError(null)
+        const track = s.getVideoTracks()[0]
+        // Ask for the largest frame the sensor will give. The ideal size can be
+        // ignored, and the capabilities are the only honest source of the maximum.
+        const caps = track?.getCapabilities?.() as
+          | { width?: { max?: number }; height?: { max?: number } }
+          | undefined
+        const maxW = caps?.width?.max
+        const maxH = caps?.height?.max
+        if (track && maxW && maxH && (maxW > resolution.width || maxH > resolution.height)) {
+          await track
+            .applyConstraints({ width: { ideal: maxW }, height: { ideal: maxH } })
+            .catch(() => undefined)
+        }
+        setCaps(track ? readCaps(track) : {})
+        const range = zoomRange(track)
+        setZoomState(range ? range[0] : 1)
+        if (videoRef.current) {
+          videoRef.current.srcObject = s
+          await videoRef.current.play().catch(() => undefined)
+        }
+        const cams = await listCameras()
+        setDevices(cams)
+      } catch (err) {
+        const name = (err as DOMException)?.name
+        setError(name === 'NotAllowedError' ? 'denied' : name === 'NotFoundError' ? 'nodevice' : name === 'NotReadableError' ? 'inuse' : 'unknown')
+      }
+    })()
+    pending.current = run
     try {
-      const s = await navigator.mediaDevices.getUserMedia({
-        audio,
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: resolution.width },
-          height: { ideal: resolution.height },
-          frameRate: { ideal: fps },
-        },
-      })
-      streamRef.current = s
-      setStream(s)
-      setError(null)
-      const track = s.getVideoTracks()[0]
-      // Ask for the largest frame the sensor will give. The ideal size can be
-      // ignored, and the capabilities are the only honest source of the maximum.
-      const caps = track?.getCapabilities?.() as
-        | { width?: { max?: number }; height?: { max?: number } }
-        | undefined
-      const maxW = caps?.width?.max
-      const maxH = caps?.height?.max
-      if (track && maxW && maxH && (maxW > resolution.width || maxH > resolution.height)) {
-        await track
-          .applyConstraints({ width: { ideal: maxW }, height: { ideal: maxH } })
-          .catch(() => undefined)
-      }
-      setCaps(track ? readCaps(track) : {})
-      const range = zoomRange(track)
-      setZoomState(range ? range[0] : 1)
-      if (videoRef.current) {
-        videoRef.current.srcObject = s
-        await videoRef.current.play().catch(() => undefined)
-      }
-      const cams = await listCameras()
-      setDevices(cams)
-    } catch (err) {
-      const name = (err as DOMException)?.name
-      setError(name === 'NotAllowedError' ? 'denied' : name === 'NotFoundError' ? 'nodevice' : name === 'NotReadableError' ? 'inuse' : 'unknown')
+      await run
+    } finally {
+      pending.current = null
     }
   }
 
@@ -202,10 +230,24 @@ export function useCamera(options: { resolution: { width: number; height: number
 }
 
 /** Draw the current frame, cropped to the chosen aspect ratio. */
-export function grabFrame(video: HTMLVideoElement, aspect: '4:3' | '16:9' | '1:1', mirror: boolean): Promise<Blob | null> {
+export function grabFrame(video: HTMLVideoElement, aspect: '4:3' | '16:9' | '1:1', mirror: boolean, quality = 0.96): Promise<Blob | null> {
   const vw = video.videoWidth
   const vh = video.videoHeight
   if (!vw || !vh) return Promise.resolve(null)
+  const canvas = cropCanvas(vw, vh, aspect)
+  if (!canvas) return Promise.resolve(null)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return Promise.resolve(null)
+  ctx.imageSmoothingQuality = 'high'
+  if (mirror) {
+    ctx.translate(canvas.width, 0)
+    ctx.scale(-1, 1)
+  }
+  ctx.drawImage(video, (vw - canvas.width) / 2, (vh - canvas.height) / 2, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height)
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality))
+}
+
+function cropCanvas(vw: number, vh: number, aspect: '4:3' | '16:9' | '1:1'): HTMLCanvasElement | null {
   const target = aspect === '1:1' ? 1 : aspect === '4:3' ? 4 / 3 : 16 / 9
   let cw = vw
   let ch = Math.round(vw / target)
@@ -213,18 +255,89 @@ export function grabFrame(video: HTMLVideoElement, aspect: '4:3' | '16:9' | '1:1
     ch = vh
     cw = Math.round(vh * target)
   }
+  if (!cw || !ch) return null
   const canvas = document.createElement('canvas')
   canvas.width = cw
   canvas.height = ch
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return Promise.resolve(null)
-  ctx.imageSmoothingQuality = 'high'
-  if (mirror) {
-    ctx.translate(cw, 0)
-    ctx.scale(-1, 1)
+  return canvas
+}
+
+/** The slice of ImageCapture this app uses (not in the DOM typings). */
+interface ImageCaptureLike {
+  takePhoto: (options?: { imageWidth?: number; imageHeight?: number }) => Promise<Blob>
+  getPhotoCapabilities?: () => Promise<{ imageWidth?: { max?: number }; imageHeight?: { max?: number } }>
+}
+type ImageCaptureCtor = new (track: MediaStreamTrack) => ImageCaptureLike
+
+/**
+ * Ask the browser for a real still. ImageCapture.takePhoto() triggers the
+ * camera's own photo path, so the frame keeps the sensor's resolution instead
+ * of the much smaller video one. Returns null whenever the API is missing or
+ * throws, which is the signal to fall back to a canvas copy.
+ */
+async function takePhotoNative(
+  track: MediaStreamTrack,
+  aspect: '4:3' | '16:9' | '1:1',
+  quality: number,
+): Promise<Blob | null> {
+  const Ctor = (globalThis as { ImageCapture?: ImageCaptureCtor }).ImageCapture
+  if (!Ctor) return null
+  try {
+    const capture = new Ctor(track)
+    let caps: { imageWidth?: { max?: number }; imageHeight?: { max?: number } } | null = null
+    try {
+      caps = (await capture.getPhotoCapabilities?.()) ?? null
+    } catch {
+      caps = null
+    }
+    const maxW = caps?.imageWidth?.max
+    const maxH = caps?.imageHeight?.max
+    const blob = await capture.takePhoto(maxW && maxH ? { imageWidth: maxW, imageHeight: maxH } : undefined)
+    if (!blob?.size) return null
+    return (await cropStill(blob, aspect, quality)) ?? blob
+  } catch {
+    return null
   }
-  ctx.drawImage(video, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, cw, ch)
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.96))
+}
+
+/** Crop a full-size still to the chosen aspect ratio, keeping its resolution. */
+async function cropStill(blob: Blob, aspect: '4:3' | '16:9' | '1:1', quality: number): Promise<Blob | null> {
+  const bitmap = await createImageBitmap(blob)
+  const canvas = cropCanvas(bitmap.width, bitmap.height, aspect)
+  if (!canvas) {
+    bitmap.close()
+    return null
+  }
+  if (canvas.width === bitmap.width && canvas.height === bitmap.height) {
+    bitmap.close()
+    return blob
+  }
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    bitmap.close()
+    return null
+  }
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bitmap, (bitmap.width - canvas.width) / 2, (bitmap.height - canvas.height) / 2, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality))
+}
+
+/**
+ * A still for the library: the sensor path when it genuinely works, the video
+ * frame otherwise. `native` says which one happened, so the UI can be honest.
+ */
+export async function takePhoto(
+  video: HTMLVideoElement,
+  track: MediaStreamTrack | null,
+  aspect: '4:3' | '16:9' | '1:1',
+  mirror: boolean,
+  quality: number,
+): Promise<{ blob: Blob; native: boolean } | null> {
+  const nativeStill = track ? await takePhotoNative(track, aspect, quality) : null
+  if (nativeStill) return { blob: nativeStill, native: true }
+  const frame = await grabFrame(video, aspect, mirror, quality)
+  return frame ? { blob: frame, native: false } : null
 }
 
 export function pickRecorderMime(): { mime: string; ext: string } | null {

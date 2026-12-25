@@ -165,11 +165,11 @@ export async function init() {
   try {
     const savedSettings = await settingGet<Partial<Settings> & { camV?: number }>('settings', {})
     const settings: Settings = { ...DEFAULT_SETTINGS, ...savedSettings }
-    // v2: the sheet turned out to be unreliable in an installed copy, so anyone
-    // still on it moves to the preview once.
-    if ((savedSettings.camV ?? 0) < 2) {
-      settings.captureMethod = 'integrated'
-      await settingSet('settings', { ...savedSettings, ...settings, camV: 2 })
+    // v3: the sheet is the default again — it keeps the sensor's own photo
+    // instead of a video frame. Existing copies move once.
+    if ((savedSettings.camV ?? 0) < 3) {
+      settings.captureMethod = savedSettings.captureMethod === 'integrated' && (savedSettings.camV ?? 0) >= 2 ? 'integrated' : 'system'
+      await settingSet('settings', { ...savedSettings, ...settings, camV: 3 })
     }
     const media = await idb.all<MediaRecord>('media')
     const cases = await idb.all<CaseRecord>('cases')

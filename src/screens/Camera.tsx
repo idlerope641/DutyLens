@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useCamera, pickRecorderMime, zoomRange } from '../lib/camera'
+import { useCamera, pickRecorderMime, zoomRange, takePhoto } from '../lib/camera'
 import { useStore, saveCapture, toast, resetSave, setScreen, mediaUrl } from '../lib/store'
 import { storageWarnLevel } from '../lib/store'
 import { isIOS } from '../lib/media'
@@ -52,25 +52,28 @@ export default function Camera() {
   const cam = useCamera({ resolution: res, fps: settings.videoFps, audio: mode !== 'photo' })
 
   useEffect(() => {
-    // Nothing opens the camera by itself. In sheet mode the phone is asked at
-    // the shutter; in in-app mode the preview waits for a tap. Either way no
-    // permission prompt appears just from arriving on this screen.
-    if (!system) {
-      setPreviewAsked(true)
-      void cam.start()
-    } else if (previewAsked) {
-      void cam.start()
-    }
+    // Nothing opens the camera by itself. In sheet mode no stream exists at
+    // all; in in-app mode the preview waits for the Start preview tap. Either
+    // way, arriving on this screen never asks for permission.
+    if (system) return
+    if (previewAsked) void cam.start()
     return () => cam.stop()
     // mode is in here so switching to photos re-negotiates at photo size
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.captureMethod, mode])
 
   useEffect(() => {
-    const cancel = () => window.clearTimeout(sheetTimer.current)
-    window.addEventListener('blur', cancel)
-    return () => window.removeEventListener('blur', cancel)
-  }, [])
+    // Stop holding the camera when the page is hidden, and only bring it back
+    // if the stream was actually torn down (a sheet hand-off blurs, it does not
+    // unload, so this must not restart anything on its own).
+    const onVis = () => {
+      if (system || !previewAsked) return
+      if (document.hidden) cam.stop()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [system, previewAsked])
 
   useEffect(() => {
     void storageWarnLevel().then(setLevel)
@@ -106,17 +109,11 @@ export default function Camera() {
 
   const shoot = useCallback(async () => {
     if (system) {
+      // No stream and no timer: the sheet is opened and the picker's own change
+      // event drives the save, so getUserMedia is never touched here.
       if (busy) return
       if (mode === 'video' || mode === 'slo' || mode === 'time') clipInput.current?.click()
       else photoInput.current?.click()
-      // Only fall back if the page never lost focus: the picker blurs it. Firing
-      // while the sheet is still opening would dismiss it, which is why this
-      // waits instead of guessing on a short timer.
-      window.clearTimeout(sheetTimer.current)
-      sheetTimer.current = window.setTimeout(() => {
-        setPreviewAsked(true)
-        void cam.start()
-      }, 3000)
       return
     }
     const video = cam.videoRef.current
@@ -135,13 +132,35 @@ export default function Camera() {
           }
           setCountdown(0)
         }
+        // A fresh capacity check, since the last one ran when the screen opened.
+        const levelNow = await storageWarnLevel()
+        setLevel(levelNow)
+        if (levelNow === 'block') {
+          toast('Not enough storage to save a new capture', 'bad')
+          return
+        }
         const shots = settings.burst ? 5 : 1
         setBurstLeft(shots)
         for (let i = 0; i < shots; i++) {
-          const blob = await grab(cam.videoRef.current!, settings.aspect, cam.facing === 'user' && settings.mirrorFront)
+          const shot = await takePhoto(
+            cam.videoRef.current!,
+            cam.track,
+            settings.aspect,
+            cam.facing === 'user' && settings.mirrorFront,
+            settings.quality,
+          )
           setFlash(true)
           window.setTimeout(() => setFlash(false), 110)
-          if (blob) await saveCapture({ blob, kind: 'photo', source: 'integrated', originalName: `dutylens-${Date.now()}.jpg` })
+          if (shot) {
+            await saveCapture({
+              blob: shot.blob,
+              kind: 'photo',
+              // 'sensor' means the camera's own still path; 'integrated' means a
+              // video frame. The library shows which, so the two never blur.
+              source: shot.native ? 'sensor' : 'integrated',
+              originalName: `dutylens-${Date.now()}.jpg`,
+            })
+          }
           setBurstLeft(shots - i - 1)
           if (i < shots - 1) await new Promise((r) => setTimeout(r, 240))
         }
@@ -153,12 +172,21 @@ export default function Camera() {
       setBusy(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, settings, level, cam.facing, cam.videoRef])
+  }, [mode, settings, level, system, busy, cam.facing, cam.track, cam.videoRef])
 
   async function fromSheet(file: File, kind: 'photo' | 'video') {
+    // The capacity check runs here too, so the sheet path is guarded like the
+    // preview path. The file itself is stored untouched.
+    const levelNow = await storageWarnLevel()
+    setLevel(levelNow)
+    if (levelNow === 'block') {
+      toast('Not enough storage to save a new capture', 'bad')
+      return
+    }
     try {
+      // No toast here: saveCapture only resolves after the checksum compare, and
+      // the banner reports "Saved and verified" from that result.
       await saveCapture({ blob: file, kind, source: 'system', originalName: file.name })
-      toast('Saved to your library')
     } catch {
       toast('Could not save that', 'bad')
     }
@@ -227,7 +255,7 @@ export default function Camera() {
           type="file"
           accept="image/*"
           capture={cam.facing === 'user' ? 'user' : 'environment'}
-          style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999, top: 0 }}
+          style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: 0, top: 0, pointerEvents: 'none' }}
           onChange={(e) => {
             window.clearTimeout(sheetTimer.current)
             const f = e.target.files?.[0]
@@ -240,7 +268,7 @@ export default function Camera() {
           type="file"
           accept="video/*"
           capture={cam.facing === 'user' ? 'user' : 'environment'}
-          style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999, top: 0 }}
+          style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: 0, top: 0, pointerEvents: 'none' }}
           onChange={(e) => {
             window.clearTimeout(sheetTimer.current)
             const f = e.target.files?.[0]
@@ -297,16 +325,34 @@ export default function Camera() {
             The shutter opens the iPhone camera
           </p>
         )}
+        {system && (
+          <p
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: 'calc(var(--safe-t) + 12px)',
+              textAlign: 'center',
+              fontSize: 11,
+              letterSpacing: 0.4,
+              textTransform: 'uppercase',
+              color: 'rgba(255,255,255,.5)',
+              zIndex: 2,
+            }}
+          >
+            iPhone camera
+          </p>
+        )}
       </div>
 
       {!system && !cam.stream && !cam.error && (
         <div className="cam-error">
           <div>
-            <h3>{previewAsked ? 'Starting the camera…' : 'Preview is off'}</h3>
+            <h3>{previewAsked ? 'Starting the preview…' : 'Preview is off'}</h3>
             <p>
               {previewAsked
                 ? 'Allow the camera when iOS asks. The picture appears as soon as it does.'
-                : 'Start the preview to frame with the app’s own controls. The camera is only opened then.'}
+                : 'The in-app preview needs camera permission. Nothing is asked until you tap, and the iPhone camera mode above never asks at all.'}
             </p>
             {previewAsked && <p className="dim tiny">Blocked it before? Settings › Safari › Camera.</p>}
             <button
@@ -421,7 +467,7 @@ export default function Camera() {
             <span className="dot" />
           </button>
 
-          <button className="flip-btn" onClick={cam.flip} aria-label="Switch camera">
+          <button className="flip-btn" onClick={system ? cam.flipOnly : cam.flip} aria-label="Switch camera">
             <Icon name="flip" />
           </button>
         </div>
@@ -469,11 +515,6 @@ export default function Camera() {
 function fmtDur(ms: number) {
   const s = Math.floor(ms / 1000)
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-}
-
-async function grab(video: HTMLVideoElement, aspect: Settings['aspect'], mirror: boolean): Promise<Blob | null> {
-  const { grabFrame } = await import('../lib/camera')
-  return grabFrame(video, aspect, mirror)
 }
 
 function SystemCaptureButton({ label, small }: { label?: string; small?: boolean }) {
@@ -544,7 +585,7 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         ))}
       </div>
       <p className="tiny" style={{ opacity: 0.55, marginTop: 6 }}>
-        The iPhone camera button hands off to the system capture sheet — often better quality, but fewer in-app controls.
+        iPhone camera opens the phone's own capture screen and keeps the full-size still: no browser camera stream and no permission prompt. DutyLens camera shows a live preview inside the app, but each photo is a video frame, and it needs camera permission.
       </p>
 
       {mode !== 'photo' && (

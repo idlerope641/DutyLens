@@ -7,7 +7,9 @@ export function sniff(bytes: Uint8Array): string | null {
   if (at(0, [0xff, 0xd8, 0xff])) return 'image/jpeg'
   if (at(0, [0x89, 0x50, 0x4e, 0x47])) return 'image/png'
   if (at(4, [0x66, 0x74, 0x79, 0x70]) && at(8, [0x68, 0x65, 0x69, 0x63])) return 'image/heic'
-  if (at(4, [0x66, 0x74, 0x79, 0x70]) && (at(8, [0x6d, 0x69, 0x66, 0x31]) || at(8, [0x6d, 0x73, 0x66, 0x31]))) return 'image/heif'
+  // Hero photos are HEIF with a 'mif2' brand, which used to fall through and be
+  // recorded as mp4.
+  if (at(4, [0x66, 0x74, 0x79, 0x70]) && (at(8, [0x6d, 0x69, 0x66, 0x31]) || at(8, [0x6d, 0x69, 0x66, 0x32]) || at(8, [0x6d, 0x73, 0x66, 0x31]))) return 'image/heif'
   if (at(4, [0x6d, 0x70, 0x34, 0x32]) || at(4, [0x69, 0x73, 0x6f, 0x6d]) || at(4, [0x71, 0x74, 0x20, 0x20])) return 'video/mp4'
   if (at(4, [0x77, 0x65, 0x62, 0x6d])) return 'video/webm'
   if (at(0, [0x47, 0x49, 0x46, 0x38])) return 'image/gif'
@@ -158,7 +160,7 @@ export function imageSize(blob: Blob): Promise<{ width: number; height: number }
 
 export async function thumbnail(blob: Blob, max = 360): Promise<Blob | null> {
   try {
-    const bitmap = await createImageBitmap(blob)
+    const bitmap = await decodeForThumb(blob)
     const scale = Math.min(max / bitmap.width, max / bitmap.height, 1)
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
@@ -170,6 +172,26 @@ export async function thumbnail(blob: Blob, max = 360): Promise<Blob | null> {
     return await new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82))
   } catch {
     return null
+  }
+}
+
+/** Decode a photo, falling back to an <img> for formats createImageBitmap skips (e.g. HEIC). */
+async function decodeForThumb(blob: Blob): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(blob)
+  } catch {
+    const url = URL.createObjectURL(blob)
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image()
+        el.onload = () => resolve(el)
+        el.onerror = () => reject(new Error('decode failed'))
+        el.src = url
+      })
+      return await createImageBitmap(img)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
   }
 }
 

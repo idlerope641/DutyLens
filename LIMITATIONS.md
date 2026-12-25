@@ -31,9 +31,16 @@ Written down so nobody claims more than the platform gives us.
   IndexedDB blobs, which is slower and uses the same quota.
 
 ## Quality and metadata
-- Integrated captures are canvas re-encodes, so EXIF from the sensor is not
-  preserved there; import and system-sheet captures keep their bytes and their
-  EXIF, which is read for display only.
+- The iPhone camera mode hands off to the phone's own capture screen. The file it
+  returns is stored byte for byte: full resolution, HEIC or JPEG as the phone
+  chose, EXIF intact. iOS may still downscale HEIC unless "Most Compatible" is
+  set in the phone's Camera settings, and it may strip GPS.
+- The in-app preview never reaches sensor quality. Even when
+  `ImageCapture.takePhoto()` works it is a still off the camera track, not the
+  full iPhone camera pipeline; when it is missing, the photo is a cropped video
+  frame re-encoded as JPEG, which loses EXIF.
+- One photo per shutter press in the preview: no Live Photo, no Deep Fusion, no
+  night mode.
 - Edits are applied at render/export time; nothing generative is used.
 
 ## Security

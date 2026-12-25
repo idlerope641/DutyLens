@@ -93,7 +93,7 @@ export default function Settings() {
               ))}
             </div>
           </Row>
-          <Row label="JPEG quality" hint="Higher keeps more detail, larger files.">
+          <Row label="JPEG quality" hint="Applies to the in-app preview only; the iPhone camera always stores its own file untouched.">
             <div className="chips">
               {([['0.8', 'Good'], ['0.94', 'Best'], ['1', 'Maximum']] as const).map(([v, label]) => (
                 <button key={v} className={`chip ${s.quality === Number(v) ? 'on' : ''}`} onClick={() => void updateSettings({ quality: Number(v) })}>{label}</button>

@@ -52,7 +52,7 @@ export interface MediaRecord {
   caseId: string | null
   favorite: boolean
   deletedAt: number | null
-  source: 'integrated' | 'system' | 'import'
+  source: 'integrated' | 'sensor' | 'system' | 'import'
   sha256: string
   verifiedAt: number
   encrypted: boolean
@@ -127,9 +127,9 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
-  // The preview is the default: it shows a live picture, and the file-picker
-  // sheet that would replace it is unreliable in an installed app on iOS.
-  captureMethod: 'integrated',
+  // The sheet is the default: it hands off to the iPhone's own camera, keeps the
+  // full-resolution still and never opens a browser camera stream.
+  captureMethod: 'system',
   grid: true,
   level: true,
   aspect: '4:3',

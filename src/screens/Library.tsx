@@ -321,7 +321,7 @@ export function Viewer({ id, onClose }: { id: string; onClose: () => void }) {
               </button>
             </div>
             <MetaRow k="Captured" v={fmtDateTime(rec.createdAt)} />
-            <MetaRow k="Source" v={rec.source === 'integrated' ? 'DutyLens camera' : rec.source === 'system' ? 'System camera' : 'Imported'} />
+            <MetaRow k="Source" v={rec.source === 'integrated' ? 'DutyLens preview (video frame)' : rec.source === 'sensor' ? 'DutyLens camera (sensor still)' : rec.source === 'system' ? 'iPhone camera' : 'Imported'} />
             <MetaRow k="Case" v={c ? `${c.number}${c.title ? ' · ' + c.title : ''}` : 'Unassigned'} />
             <MetaRow k="Type" v={`${rec.mime}${rec.ext ? ' .' + rec.ext : ''}`} />
             <MetaRow k="Pixels" v={rec.width ? `${rec.width} × ${rec.height}` : 'not read'} />
