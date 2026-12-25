@@ -298,6 +298,7 @@ function CaseDetail({ id, onClose, onEdit }: { id: string; onClose: () => void; 
   const owned = media.filter((m) => m.caseId === id)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [alsoMedia, setAlsoMedia] = useState(false)
+  const [merging, setMerging] = useState(false)
 
   if (!c) return null
 
@@ -339,6 +340,27 @@ function CaseDetail({ id, onClose, onEdit }: { id: string; onClose: () => void; 
           }} disabled={!owned.length}>
             <Icon name="export" /> Export this case ({owned.length})
           </button>
+          {merging && (
+            <div className="chips">
+              {cases.filter((x) => x.id !== c.id && !x.archived).map((x) => (
+                <button
+                  key={x.id}
+                  className="chip"
+                  onClick={async () => {
+                    await assignCase(owned.map((m) => m.id), x.id)
+                    await deleteCase(c.id, false)
+                    toast(`Merged into ${x.number}`)
+                    onClose()
+                  }}
+                >
+                  → {x.number}
+                </button>
+              ))}
+              {cases.filter((x) => x.id !== c.id && !x.archived).length === 0 && (
+                <p className="tiny dim">No other open case to merge into.</p>
+              )}
+            </div>
+          )}
           <div className="row" style={{ gap: 8 }}>
             <button className="btn grow" onClick={() => onEdit(c)}>
               <Icon name="edit" /> Edit
@@ -354,6 +376,9 @@ function CaseDetail({ id, onClose, onEdit }: { id: string; onClose: () => void; 
               toast(`Active case: ${c.number}`)
             }}>
               <Icon name="camera" /> Set active
+            </button>
+            <button className="btn grow" onClick={() => setMerging(true)} disabled={!owned.length}>
+              <Icon name="case" /> Merge
             </button>
           </div>
           {owned.length > 0 && (
