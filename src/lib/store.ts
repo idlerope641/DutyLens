@@ -171,6 +171,12 @@ export async function init() {
       settings.captureMethod = 'system'
       await settingSet('settings', { ...savedSettings, ...settings, camV: 8 })
     }
+    // Case numbers start with the current year, which is the usual convention.
+    if (!settings.casePrefix && (savedSettings.camV ?? 0) < 9) {
+      settings.casePrefix = `${new Date().getFullYear()}-`
+      await settingSet('settings', { ...savedSettings, ...settings, camV: 9 })
+    }
+
     const media = await idb.all<MediaRecord>('media')
     const cases = await idb.all<CaseRecord>('cases')
     const auditRows = await idb.all<AuditEvent>('audit')
@@ -199,10 +205,23 @@ export async function init() {
   void verifyRecent().catch(() => undefined)
 }
 
-export function applyTheme(_theme: Settings['theme']) {
-  // Dark only: the theme setting is kept so saved preferences stay valid.
-  document.documentElement.dataset.theme = 'dark'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#131320')
+let themeWatch: MediaQueryList | null = null
+
+export function applyTheme(theme: Settings['theme']) {
+  const paint = () => {
+    const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+    const mode = dark ? 'dark' : 'light'
+    document.documentElement.dataset.theme = mode
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#131320' : '#f7f9fc')
+  }
+  paint()
+  // Follow the system while that is the choice.
+  themeWatch?.removeEventListener('change', paint)
+  themeWatch = null
+  if (theme === 'system' && matchMedia) {
+    themeWatch = matchMedia('(prefers-color-scheme: dark)')
+    themeWatch.addEventListener('change', paint)
+  }
 }
 
 export async function updateSettings(patch: Partial<Settings>) {
@@ -534,6 +553,12 @@ export async function recoverOnLaunch() {
     }
   }
   if (recovered) {
+    // Case numbers start with the current year, which is the usual convention.
+    if (!settings.casePrefix && (savedSettings.camV ?? 0) < 9) {
+      settings.casePrefix = `${new Date().getFullYear()}-`
+      await settingSet('settings', { ...savedSettings, ...settings, camV: 9 })
+    }
+
     const media = await idb.all<MediaRecord>('media')
     set({ media: media.filter((m) => !m.deletedAt) })
     toast(`Recovered ${recovered} interrupted save${recovered === 1 ? '' : 's'}`)
