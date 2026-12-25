@@ -139,15 +139,78 @@ export async function shareItems(records: MediaRecord[]) {
   await exportZip(records, 'dutylens-share')
 }
 
+
+/** A minimal multi-page PDF of text lines: enough for a case sheet. */
+function pdfOf(title: string, lines: string[]): Blob {
+  const esc = (v: string) => v.replace(/[\\()]/g, (m) => '\\' + m)
+  const perPage = 46
+  const pages: string[][] = []
+  for (let i = 0; i < lines.length; i += perPage) pages.push(lines.slice(i, i + perPage))
+  if (!pages.length) pages.push([])
+
+  const objs: string[] = []
+  const pageIds: number[] = []
+  // 1 catalog, 2 font, then per page: page + content
+  objs[0] = '<< /Type /Catalog /Pages 3 0 R >>'
+  const kidsStart = 4
+  pages.forEach((_, i) => pageIds.push(kidsStart + i * 2))
+  objs[2] = '<< /Type /Pages /Kids [' + pageIds.map((n) => `${n} 0 R`).join(' ') + `] /Count ${pages.length} >>`
+  objs[1] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+  pages.forEach((linesOnPage, i) => {
+    const pageId = pageIds[i]
+    const contentId = pageId + 1
+    objs[pageId - 1] = `<< /Type /Page /Parent 3 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 2 0 R >> >> /Contents ${contentId} 0 R >>`
+    const body = [
+      i === 0 ? `BT /F1 15 Tf 56 790 Td (${esc(title)}) Tj ET` : '',
+      'BT /F1 9 Tf 56 766 Td 12 TL',
+      ...linesOnPage.map((l) => `(${esc(l)}) Tj T*`),
+      'ET',
+    ]
+      .filter(Boolean)
+      .join('\n')
+    objs[contentId - 1] = `<< /Length ${body.length} >>\nstream\n${body}\nendstream`
+  })
+
+  let out = '%PDF-1.4\n'
+  const offsets: number[] = []
+  objs.forEach((o, i) => {
+    offsets[i] = out.length
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`
+  })
+  const xref = out.length
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`
+  for (const off of offsets) out += `${String(off).padStart(10, '0')} 00000 n \n`
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`
+  return new Blob([out], { type: 'application/pdf' })
+}
+
 export async function exportCase(caseId: string) {
   const st = getState()
   const c = st.cases.find((x) => x.id === caseId)
   const owned = st.media.filter((m) => m.caseId === caseId)
   if (!c || !owned.length) return toast('Nothing to export in that case', 'warn')
-  await exportZip(owned, `case-${safe(c.number)}`)
+  const lines = [
+    `Case ${c.number}`,
+    c.title || 'No incident title',
+    '',
+    `Opened: ${new Date(c.createdAt).toLocaleString()}`,
+    c.location ? `Location: ${c.location}` : '',
+    c.officer ? `Officer: ${c.officer}` : '',
+    c.agency ? `Agency: ${c.agency}` : '',
+    '',
+    `${owned.length} item${owned.length === 1 ? '' : 's'}:`,
+    ...owned.map(
+      (m, i) =>
+        `${i + 1}. ${new Date(m.createdAt).toLocaleString()} · ${(m.bytes / 1024).toFixed(0)} KB · ${m.verifiedAt && !m.checksumBad ? "verified" : "unverified"}` +
+        (m.lat != null && m.lon != null ? ` · ${m.lat.toFixed(5)}, ${m.lon.toFixed(5)}` : ''),
+    ),
+    '',
+    'Checksums for each file are in manifest.json.',
+  ].filter((l) => l !== '')
+  await exportZip(owned, `case-${safe(c.number)}`, { title: `DutyLens case sheet — ${c.number}`, lines })
 }
 
-export async function exportZip(records: MediaRecord[], nameBase: string) {
+export async function exportZip(records: MediaRecord[], nameBase: string, sheet?: { title: string; lines: string[] }) {
   const st = getState()
   const folder = safe(nameBase)
   const zip = new ZipBuilder()
@@ -167,6 +230,8 @@ export async function exportZip(records: MediaRecord[], nameBase: string) {
       bytes: rec.bytes,
       sha256: st.settings.exportChecksums ? await sha256(blob) : undefined,
       source: rec.source,
+      lat: rec.lat,
+      lon: rec.lon,
       edited: !!rec.edit,
       metadata: st.settings.exportMetadata
         ? { mime: rec.mime, width: rec.width, height: rec.height, exif: rec.exif.fromExif ? rec.exif : null }
@@ -196,6 +261,7 @@ export async function exportZip(records: MediaRecord[], nameBase: string) {
     'The manifest lists a SHA-256 checksum per file so an export can be verified later.',
     'An export counts as "pending confirmed" until you know it reached its destination — DutyLens cannot see the share sheet result.',
   ].join('\n')
+  if (sheet) await zip.add(`${folder}/case-sheet.pdf`, pdfOf(sheet.title, sheet.lines))
   await zip.add(`${folder}/README.txt`, new Blob([readme], { type: 'text/plain' }))
 
   const blob = zip.finish()
