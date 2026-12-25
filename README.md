@@ -14,8 +14,9 @@ no analytics. Originals stay on the device unless you export them.
 - **Verified saving** — every capture is hashed (SHA-256), journalled as pending,
   written to origin-private storage, re-read and compared, and only then
   committed and confirmed. A failed verify never reports success.
-- **Library** — date-grouped grid, viewer, favourites, search, sort, multi-select,
-  batch share/export, Recently Deleted, metadata.
+- **Library** — three-across square grid under a dated title, viewer, favourites,
+  search, multi-select, batch share/export, Recently Deleted, metadata.
+- **Dark only** — one near-black palette, no light theme to drift from.
 - **Cases** — case number is the only required field; optional incident detail;
   media is filed by assignment, never copied. Deleting a case returns media to
   Unassigned.

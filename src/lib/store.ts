@@ -192,10 +192,10 @@ export async function init() {
   void verifyRecent().catch(() => undefined)
 }
 
-export function applyTheme(theme: Settings['theme']) {
-  const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#070b12' : '#eef2f8')
+export function applyTheme(_theme: Settings['theme']) {
+  // Dark only: the theme setting is kept so saved preferences stay valid.
+  document.documentElement.dataset.theme = 'dark'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#131320')
 }
 
 export async function updateSettings(patch: Partial<Settings>) {

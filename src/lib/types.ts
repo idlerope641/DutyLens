@@ -130,7 +130,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // The system sheet is the default: no camera permission prompt at all. The
   // in-app preview stays one tap away in Settings.
   captureMethod: 'system',
-  grid: false,
+  grid: true,
   level: true,
   aspect: '4:3',
   mirrorFront: true,

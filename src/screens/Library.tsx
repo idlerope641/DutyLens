@@ -33,9 +33,9 @@ export default function Library() {
   const screen = useStore((s: State) => s.screen)
 
   const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<'new' | 'old'>('new')
-  const [filter, setFilter] = useState<'all' | 'favorites' | 'unassigned' | 'trash' | 'case'>('all')
-  const [caseFilter, setCaseFilter] = useState<string | null>(null)
+  const [sort] = useState<'new' | 'old'>('new')
+  const [filter] = useState<'all' | 'favorites' | 'unassigned' | 'trash' | 'case'>('all')
+  const [caseFilter] = useState<string | null>(null)
   const [viewer, setViewer] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [trashItems, setTrashItems] = useState<MediaRecord[]>([])
@@ -100,19 +100,17 @@ export default function Library() {
         }}
       />
 
-      <div className="card tight" style={{ marginBottom: 12 }}>
-        <div className="row">
-          <Icon name="search" />
-          <input className="grow" placeholder="Search case, date or type" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search library" />
-          {query && (
-            <button className="icon-btn" style={{ width: 30, height: 30 }} aria-label="Clear search" onClick={() => setQuery('')}>
-              <Icon name="close" />
-            </button>
-          )}
-        </div>
+      <div className="lib-search">
+        <Icon name="search" />
+        <input className="grow" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search library" />
+        {query && (
+          <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="Clear search" onClick={() => setQuery('')}>
+            <Icon name="close" />
+          </button>
+        )}
       </div>
 
-      {/* The mock-up has no filter chips: search and sort stay, driven from the head. */}
+      {/* The mock-up has no filter chips: search stays, and the day groups pass by. */}
 
       {sel.length > 0 && (
         <div className="card tight row" style={{ marginBottom: 12, position: 'sticky', top: 6, zIndex: 5 }}>
@@ -152,13 +150,15 @@ export default function Library() {
       )}
 
       {groups.length === 0 ? (
-        <div className="empty">
-          <Icon name="photo" />
-          <h3>{filter === 'trash' ? 'Nothing deleted' : 'No media yet'}</h3>
-          <p>{filter === 'trash' ? 'Deleted photos and videos will show here.' : 'Open the camera to capture your first item, or import from Files or Photos.'}</p>
-          <button className="btn primary" style={{ marginTop: 16 }} onClick={() => setScreen('camera')}>
-            <Icon name="camera" /> Open camera
-          </button>
+        <div className="empty-grid">
+          {Array.from({ length: 9 }, (_, i) => (
+            <button key={i} className="tile empty-tile" onClick={() => setScreen('camera')} aria-label="Open camera">
+              {i === 0 && <Icon name="camera" />}
+            </button>
+          ))}
+          <p className="empty-note">
+            {filter === 'trash' ? 'Deleted photos and videos will show here.' : 'Nothing captured yet. Tap a square to open the camera.'}
+          </p>
         </div>
       ) : (
         groups.map((g) => (

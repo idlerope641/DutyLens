@@ -8,6 +8,9 @@ import type { Settings } from '../lib/types'
 
 type Mode = 'photo' | 'video' | 'slo' | 'time'
 
+/** The zoom steps the ring row offers, matching the mock-up. */
+const ZOOMS = [0.5, 1, 2, 4]
+
 export default function Camera() {
   const settings = useStore((s) => s.settings)
   const save = useStore((s) => s.save)
@@ -224,14 +227,12 @@ export default function Camera() {
             if (f) void fromSheet(f, 'video')
           }}
         />
-        {settings.grid && (
-          <div className="grid-overlay">
-            <i style={{ left: '33.33%', top: 0, bottom: 0, width: 1 }} />
-            <i style={{ left: '66.66%', top: 0, bottom: 0, width: 1 }} />
-            <i style={{ top: '33.33%', left: 0, right: 0, height: 1 }} />
-            <i style={{ top: '66.66%', left: 0, right: 0, height: 1 }} />
-          </div>
-        )}
+        <div className="grid-overlay">
+          <i style={{ left: '33.33%', top: 0, bottom: 0, width: 1 }} />
+          <i style={{ left: '66.66%', top: 0, bottom: 0, width: 1 }} />
+          <i style={{ top: '33.33%', left: 0, right: 0, height: 1 }} />
+          <i style={{ top: '66.66%', left: 0, right: 0, height: 1 }} />
+        </div>
         {settings.level && <div className="level-line"><b /></div>}
         {focused && (
           <span
@@ -358,31 +359,23 @@ export default function Camera() {
 
         {zoomRangeVals && (
           <div className="zoom-bar">
-            {[1, 2, 3].filter((z) => z <= Math.ceil(zoomRangeVals[1])).map((z) => (
-              <button key={z} className={`chip ${Math.abs(cam.zoom - z) < 0.3 ? 'on' : ''}`} onClick={() => cam.setZoom(z)}>
-                {z}×
+            {ZOOMS.filter((z) => z <= Math.max(4, Math.ceil(zoomRangeVals[1]))).map((z) => (
+              <button
+                key={z}
+                className={`zoom ${Math.abs(cam.zoom - z) < 0.28 ? 'on' : ''}`}
+                onClick={() => cam.setZoom(Math.min(z, zoomRangeVals[1]))}
+                aria-label={`Zoom ${z === 1 ? '1x' : z}`}
+              >
+                {z === 1 ? '1x' : z}
               </button>
             ))}
           </div>
         )}
-        {zoomRangeVals && zoomRangeVals[1] > 1.2 && (
-          <input
-            className="slider"
-            type="range"
-            min={zoomRangeVals[0]}
-            max={zoomRangeVals[1]}
-            step={0.1}
-            value={cam.zoom}
-            onChange={(e) => cam.setZoom(Number(e.target.value))}
-            aria-label="Zoom"
-            style={{ marginBottom: 10 }}
-          />
-        )}
 
         <div className="modes">
-          {([['time', 'Time-lapse'], ['slo', 'Slo-mo'], ['video', 'Video'], ['photo', 'Photo']] as [Mode, string][]).map(([m, label]) => (
+          {(['video', 'photo'] as Mode[]).map((m) => (
             <button key={m} className={mode === m ? 'on' : ''} onClick={() => !recording && setMode(m)}>
-              {label}
+              {m === 'photo' ? 'PHOTO' : 'VIDEO'}
             </button>
           ))}
         </div>
@@ -402,7 +395,7 @@ export default function Camera() {
             <span className="dot" />
           </button>
 
-          <button className="glass-pill round" onClick={cam.flip} aria-label="Switch camera" style={{ justifySelf: 'end' }}>
+          <button className="flip-btn" onClick={cam.flip} aria-label="Switch camera">
             <Icon name="flip" />
           </button>
         </div>
