@@ -35,11 +35,34 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
   void checkFresh()
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void checkFresh()
+    if (document.hidden) return
+    // Ask the browser for a new worker as well as the stamp: whichever finds
+    // something wins, so an update lands even if the stamp never moved.
+    void checkFresh()
+    navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {})
   })
 
   window.addEventListener('load', () => {
     // Relative to the page, so the scope follows wherever the built copy sits.
-    void navigator.serviceWorker.register('./sw.js').catch(() => undefined)
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => {
+        reg.addEventListener('updatefound', () => {
+          const next = reg.installing
+          next?.addEventListener('statechange', () => {
+            if (next.state === 'installed' && navigator.serviceWorker.controller) {
+              next.postMessage({ type: 'SKIP_WAITING' })
+            }
+          })
+        })
+      })
+      .catch(() => undefined)
+  })
+
+  // The worker taking over is the reliable signal: reload then, once.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (sessionStorage.getItem('dl.reloaded') === '1') return
+    sessionStorage.setItem('dl.reloaded', '1')
+    location.reload()
   })
 }
