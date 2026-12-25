@@ -20,6 +20,8 @@ export default function App() {
   const [editId, setEditId] = useState<string | null>(null)
   const captureMethod = useStore((s) => s.settings.captureMethod)
   const aspectNow = useStore((s) => s.settings.aspect)
+  const lookNow = useStore((s) => s.settings.look)
+  const formatNow = useStore((s) => s.settings.format)
 
   // One pair of inputs for the whole app: the dock can click them inside the tap.
   const photoInput = useRef<HTMLInputElement>(null)
@@ -42,13 +44,16 @@ export default function App() {
     openCapture('photo')
   }, [ready, captureMethod])
 
-  // The sheet always hands back the full frame; an aspect is applied here.
-  async function cropped(file: File): Promise<Blob> {
-    const aspect = aspectNow
-    if (aspect === 'original' || !file.type.startsWith('image/')) return file
+  // The sheet hands back the full frame; crop, look and encoding happen here.
+  async function prepared(file: File): Promise<Blob> {
+    const look = lookNow
+    const format = formatNow
+    const type = format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg'
+    const filter = look === 'mono' ? 'grayscale(1) contrast(1.05)' : look === 'vivid' ? 'saturate(1.35) contrast(1.08)' : look === 'warm' ? 'sepia(0.22) saturate(1.15)' : 'none'
+    if (aspectNow === 'original' && look === 'none' && format === 'jpeg') return file
     try {
       const bmp = await createImageBitmap(file)
-      const target = aspect === '1:1' ? 1 : 16 / 9
+      const target = aspectNow === 'original' ? bmp.width / bmp.height : aspectNow === '1:1' ? 1 : aspectNow === '4:3' ? 4 / 3 : 16 / 9
       let w = bmp.width
       let h = Math.round(w / target)
       if (h > bmp.height) {
@@ -61,8 +66,9 @@ export default function App() {
       const ctx = canvas.getContext('2d')
       if (!ctx) return file
       ctx.imageSmoothingQuality = 'high'
+      ctx.filter = filter
       ctx.drawImage(bmp, (bmp.width - w) / 2, (bmp.height - h) / 2, w, h, 0, 0, w, h)
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.95))
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.95))
       return blob ?? file
     } catch {
       return file
@@ -71,7 +77,7 @@ export default function App() {
 
   async function stored(file: File, kind: 'photo' | 'video') {
     try {
-      const blob = kind === 'photo' ? await cropped(file) : file
+      const blob = kind === 'photo' ? await prepared(file) : file
       await saveCapture({ blob, kind, source: 'system', originalName: file.name })
       window.dispatchEvent(new Event('dl-captured'))
       toast('Saved to your library')

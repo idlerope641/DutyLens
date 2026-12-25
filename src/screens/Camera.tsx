@@ -542,16 +542,19 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         {([
           ['aspect', 'Aspect', 'crop'],
           ['timer', 'Timer', 'timer'],
+          ['look', 'Style', 'sparkle'],
+          ['format', 'Format', 'grid'],
         ] as const).map(([id, label, icon]) => {
-          const ours = id === 'aspect' || id === 'timer'
           const value =
             id === 'aspect' ? (settings.aspect === 'original' ? 'Full' : settings.aspect)
             : id === 'timer' ? (settings.selfTimer ? `${settings.selfTimer}s` : 'Off')
+            : id === 'look' ? (settings.look === 'none' ? 'None' : settings.look)
+            : id === 'format' ? settings.format.toUpperCase()
             : ''
           return (
             <button
               key={id}
-              className={`ctl ${ours ? '' : 'theirs'} ${value && value !== 'Off' && value !== 'Full' ? 'on' : ''}`}
+              className={`ctl ${value && value !== 'Off' && value !== 'Full' && value !== 'None' ? 'on' : ''}`}
               onClick={() => {
                 if (id === 'aspect') {
                   const order = ['original', '4:3', '16:9', '1:1'] as const
@@ -560,8 +563,12 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
                 } else if (id === 'timer') {
                   const order = [0, 3, 10] as const
                   void updateSettings({ selfTimer: order[(order.indexOf(settings.selfTimer) + 1) % order.length] })
+                } else if (id === 'look') {
+                  const order = ['none', 'vivid', 'mono', 'warm'] as const
+                  void updateSettings({ look: order[(order.indexOf(settings.look) + 1) % order.length] })
                 } else {
-                  toast(`${label} is set inside the phone's own camera screen`)
+                  const order = ['jpeg', 'png', 'webp'] as const
+                  void updateSettings({ format: order[(order.indexOf(settings.format) + 1) % order.length] })
                 }
               }}
             >
@@ -573,7 +580,7 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         })}
       </div>
       <p className="tiny" style={{ opacity: 0.5, margin: '4px 0 14px' }}>
-        Both are honoured. Flash, Live, Exposure and the rest are set in the phone's own viewfinder.
+        Applied when the shot is saved. Flash, Live, Exposure, Depth and Night are the phone's own, set in its viewfinder.
       </p>
 
       <h4>Active case</h4>

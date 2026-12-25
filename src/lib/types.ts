@@ -103,6 +103,10 @@ export interface Settings {
   grid: boolean
   level: boolean
   aspect: 'original' | '4:3' | '16:9' | '1:1'
+  /** A look applied to the saved file. */
+  look: 'none' | 'vivid' | 'mono' | 'warm'
+  /** Output encoding for stills. */
+  format: 'jpeg' | 'png' | 'webp'
   mirrorFront: boolean
   selfTimer: 0 | 3 | 10
   burst: boolean
@@ -133,6 +137,8 @@ export const DEFAULT_SETTINGS: Settings = {
   grid: true,
   level: true,
   aspect: 'original',
+  look: 'none',
+  format: 'jpeg',
   mirrorFront: true,
   selfTimer: 0,
   burst: false,
