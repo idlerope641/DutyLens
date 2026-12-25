@@ -1,4 +1,4 @@
-const DB_NAME = 'dutylens'
+const DB_NAME = 'dutylens-v2'
 const DB_VERSION = 1
 
 export type Store = 'media' | 'cases' | 'settings' | 'audit' | 'pending' | 'quarantine' | 'blobs'
