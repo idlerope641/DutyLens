@@ -297,8 +297,13 @@ export default function Camera() {
       {!system && !cam.stream && !cam.error && (
         <div className="cam-error">
           <div>
-            <h3>Preview is off</h3>
-            <p>Start the preview to frame with the app’s own controls. The camera is only opened then.</p>
+            <h3>{previewAsked ? 'Starting the camera…' : 'Preview is off'}</h3>
+            <p>
+              {previewAsked
+                ? 'Allow the camera when iOS asks. The picture appears as soon as it does.'
+                : 'Start the preview to frame with the app’s own controls. The camera is only opened then.'}
+            </p>
+            {previewAsked && <p className="dim tiny">Blocked it before? Settings › Safari › Camera.</p>}
             <button
               className="btn primary"
               onClick={() => {
