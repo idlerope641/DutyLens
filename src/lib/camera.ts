@@ -77,6 +77,8 @@ export interface UseCamera {
   start: () => Promise<void>
   stop: () => void
   flip: () => void
+  /** Swap the chosen side without opening a stream (the sheet does the rest). */
+  flipOnly: () => void
   setZoom: (z: number) => void
   setTorch: (on: boolean) => void
   focusAt: (x: number, y: number) => void
@@ -149,6 +151,10 @@ export function useCamera(options: { resolution: { width: number; height: number
     await startStream(facing)
   }
 
+  function flipOnly() {
+    setFacing(facing === 'environment' ? 'user' : 'environment')
+  }
+
   function flip() {
     const next = facing === 'environment' ? 'user' : 'environment'
     setFacing(next)
@@ -180,7 +186,7 @@ export function useCamera(options: { resolution: { width: number; height: number
       .catch(() => undefined)
   }
 
-  return { videoRef, stream, track: stream?.getVideoTracks()[0] ?? null, devices, caps, facing, error, zoom, torch, start: startSafe, stop, flip, setZoom, setTorch, focusAt } satisfies UseCamera
+  return { videoRef, stream, track: stream?.getVideoTracks()[0] ?? null, devices, caps, facing, error, zoom, torch, start: startSafe, stop, flip, flipOnly, setZoom, setTorch, focusAt } satisfies UseCamera
 }
 
 /** Draw the current frame, cropped to the chosen aspect ratio. */

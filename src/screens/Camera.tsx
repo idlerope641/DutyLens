@@ -205,7 +205,7 @@ export default function Camera() {
           ref={photoInput}
           type="file"
           accept="image/*"
-          capture="environment"
+          capture={cam.facing === 'user' ? 'user' : 'environment'}
           style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999, top: 0 }}
           onChange={(e) => {
             window.clearTimeout(sheetTimer.current)
@@ -218,7 +218,7 @@ export default function Camera() {
           ref={clipInput}
           type="file"
           accept="video/*"
-          capture="environment"
+          capture={cam.facing === 'user' ? 'user' : 'environment'}
           style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999, top: 0 }}
           onChange={(e) => {
             window.clearTimeout(sheetTimer.current)
