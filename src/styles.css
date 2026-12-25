@@ -1643,3 +1643,6 @@ select.input {
 }
 
 .lib-select svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* On the camera screen the banner sits above the shutter, not over it. */
+.cam .save-banner { bottom: calc(var(--safe-b) + 210px); }

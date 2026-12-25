@@ -235,7 +235,7 @@ export default function App() {
         </button>
       )}
 
-      {(save.status === 'saved' || save.status === 'failed') && screen !== 'camera' && (
+      {(save.status === 'saved' || save.status === 'failed') && (
         <div className={`save-banner ${save.status === 'failed' ? 'bad' : 'ok'}`}>
           <Icon name={save.status === 'saved' ? 'check' : 'warn'} />
           {save.status === 'saved' ? 'Saved and verified' : `Save failed: ${save.message}`}
