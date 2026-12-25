@@ -52,9 +52,9 @@ export default function Camera() {
       .catch(() => undefined)
   }, [])
 
-  // Stock camera until the camera permission exists, then the app's own. The
-  // prompt is asked after a shot, so opening the app never waits on it.
-  const system = settings.captureMethod === 'system' || !previewAllowed
+  // Stock camera only: the page never opens a stream, so iOS has nothing to
+  // ask permission for and no dialog ever appears.
+  const system = settings.captureMethod === 'system'
 
   // Stills are grabbed straight off the stream, so a photo uses the largest
   // frame the phone will give, not the (much smaller) video size.
@@ -134,7 +134,7 @@ export default function Camera() {
   useEffect(() => {
     // The shot is already stored by the time this fires; asking now is not in
     // the way. A refusal just leaves the sheet in charge.
-    if (settings.captureMethod === 'system' || previewAllowed) return
+    if (system || previewAllowed) return
     const warm = async () => {
       try {
         const s = await navigator.mediaDevices.getUserMedia({ video: true })

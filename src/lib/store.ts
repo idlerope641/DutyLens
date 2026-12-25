@@ -167,9 +167,9 @@ export async function init() {
     const settings: Settings = { ...DEFAULT_SETTINGS, ...savedSettings }
     // v3: the sheet is the default again — it keeps the sensor's own photo
     // instead of a video frame. Existing copies move once.
-    if ((savedSettings.camV ?? 0) < 7) {
-      settings.captureMethod = 'integrated'
-      await settingSet('settings', { ...savedSettings, ...settings, camV: 7 })
+    if ((savedSettings.camV ?? 0) < 8) {
+      settings.captureMethod = 'system'
+      await settingSet('settings', { ...savedSettings, ...settings, camV: 8 })
     }
     const media = await idb.all<MediaRecord>('media')
     const cases = await idb.all<CaseRecord>('cases')
@@ -208,7 +208,7 @@ export function applyTheme(_theme: Settings['theme']) {
 export async function updateSettings(patch: Partial<Settings>) {
   const settings = { ...state.settings, ...patch }
   set({ settings })
-  await settingSet('settings', { ...settings, camV: 7 })
+  await settingSet('settings', { ...settings, camV: 8 })
   if (patch.theme) applyTheme(settings.theme)
   if (patch.lockEnabled && settings.passphraseSet) set({ locked: !masterKey })
 }
