@@ -194,7 +194,11 @@ export default function Library() {
                   {m.edit && <span className="badge" style={{ left: 'auto', right: 5 }}>EDITED</span>}
                   {m.encrypted && <span className="badge" style={{ top: 'auto', bottom: 30, left: 5 }}>🔒</span>}
                   {m.checksumBad && <span className="badge" style={{ background: '#8c201e', top: 'auto', bottom: 5, left: 5 }}>CHECKSUM</span>}
-                  <span className="sel">{sel.includes(m.id) && <Icon name="check" />}</span>
+                  {sel.length > 0 && (
+                    <span className={`sel ${sel.includes(m.id) ? 'on' : ''}`}>
+                      {sel.includes(m.id) && <Icon name="check" />}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
