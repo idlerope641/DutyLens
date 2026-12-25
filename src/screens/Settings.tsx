@@ -174,6 +174,23 @@ export default function Settings() {
         <Row label="Include metadata">
           <Switch on={s.exportMetadata} onChange={(v) => void updateSettings({ exportMetadata: v })} />
         </Row>
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="small">Move exported items to Recently deleted after</span>
+          <div className="chips">
+            {([0, 30, 60, 90] as const).map((d) => (
+              <button
+                key={d}
+                className={`chip ${s.retentionDays === d ? 'on' : ''}`}
+                onClick={() => void updateSettings({ retentionDays: d })}
+              >
+                {d === 0 ? 'Never' : `${d} days`}
+              </button>
+            ))}
+          </div>
+          <span className="tiny dim">
+            Runs at launch. Items stay in the trash until you remove them, so the copy in an export is never the only one.
+          </span>
+        </div>
         <label className="field">
           <span>Work email for sharing</span>
           <input className="input" type="email" value={s.workEmail} onChange={(e) => void updateSettings({ workEmail: e.target.value })} placeholder="name@agency.gov" />

@@ -137,6 +137,8 @@ export interface Settings {
   exportManifest: boolean
   exportChecksums: boolean
   exportMetadata: boolean
+  /** Days after export before an item moves to the trash. 0 keeps it. */
+  retentionDays: 0 | 30 | 60 | 90
   workEmail: string
   defaultIncidentType: string
   officer: string
@@ -174,6 +176,7 @@ export const DEFAULT_SETTINGS: Settings = {
   exportManifest: true,
   exportChecksums: true,
   exportMetadata: true,
+  retentionDays: 30,
   workEmail: '',
   defaultIncidentType: '',
   officer: '',

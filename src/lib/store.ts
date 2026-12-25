@@ -181,6 +181,18 @@ export async function init() {
     const media = await idb.all<MediaRecord>('media')
     const cases = await idb.all<CaseRecord>('cases')
     const auditRows = await idb.all<AuditEvent>('audit')
+    // Retention: exported items older than the rule move to the trash. The trash
+    // window still applies, so nothing is lost in one step.
+    const days = settings.retentionDays
+    if (days > 0) {
+      const cutoff = Date.now() - days * 86400000
+      const stale = media.filter((m) => !m.deletedAt && m.exportedAt && m.exportedAt < cutoff)
+      for (const m of stale) {
+        await idb.put('media', { ...m, deletedAt: Date.now() })
+      }
+      if (stale.length) toast(`${stale.length} exported item${stale.length === 1 ? '' : 's'} moved to Recently deleted`)
+    }
+
     const activeCaseId = await settingGet<string | null>('activeCase', null)
     const encryptionOn = await settingGet<boolean>('encryption', false)
 
