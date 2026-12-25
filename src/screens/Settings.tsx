@@ -70,6 +70,16 @@ export default function Settings() {
         </div>
       </div>
 
+      <h2 className="section-title">Evidence stamps</h2>
+      <div className="card stack">
+        <Row label="Stamp date, time and case into photos" hint="Written into the pixels, so it cannot be stripped by accident.">
+          <Switch on={s.stamp} onChange={(v) => void updateSettings({ stamp: v })} />
+        </Row>
+        <Row label="Record coordinates" hint="Stored with the item and in the manifest. Asks for location once.">
+          <Switch on={s.gps} onChange={(v) => void updateSettings({ gps: v })} />
+        </Row>
+      </div>
+
       <h2 className="section-title">Appearance</h2>
       <div className="card">
         <Row label="Theme" hint="Dark only.">
