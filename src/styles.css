@@ -1763,3 +1763,11 @@ select.input {
 .sel-bar .btn.tiny { padding: 0 11px; }
 
 .pill.pending { background: rgba(242, 193, 78, 0.16); border-color: rgba(242, 193, 78, 0.45); color: #f2c14e; }
+
+/* If a phone does rotate, keep the layout readable rather than squeezing it. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen { padding-top: calc(var(--safe-t) + 6px); }
+  .lib-title { font-size: 26px; }
+  .lib-date { font-size: 15px; }
+  .dock { padding-bottom: calc(var(--safe-b) + 4px); }
+}
