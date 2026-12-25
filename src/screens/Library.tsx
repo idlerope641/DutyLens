@@ -418,7 +418,15 @@ export function Viewer({ id, onClose }: { id: string; onClose: () => void }) {
           <Icon name="back" />
         </button>
         <div className="grow">
-          <div className="small mono" style={{ opacity: 0.85 }}>{fmtDateTime(rec.createdAt)}</div>
+          <div className="small mono" style={{ opacity: 0.85 }}>
+            {new Date(rec.createdAt).toLocaleString('en-GB', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </div>
           <div className="tiny" style={{ opacity: 0.6 }}>
             {c ? `Case ${c.number}` : 'Unassigned'} · {index + 1} of {media.length}
           </div>
