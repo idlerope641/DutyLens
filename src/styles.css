@@ -1572,3 +1572,49 @@ select.input {
 /* The six-dot button is a menu, so it reads as one even empty. */
 .flip-btn:has(svg) { border: 1px solid rgba(255, 255, 255, 0.1); }
 .thumb-btn svg { width: 18px; height: 18px; fill: none; stroke: rgba(255, 255, 255, 0.75); }
+
+/* Control tiles, as in the phone's camera sheet. */
+.ctl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 10px;
+  margin-top: 12px;
+}
+.ctl {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.ctl-dot {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ctl.theirs .ctl-dot { background: rgba(255, 255, 255, 0.05); }
+.ctl.on .ctl-dot {
+  background: rgba(242, 193, 78, 0.18);
+  border-color: rgba(242, 193, 78, 0.5);
+}
+.ctl-dot svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ctl-label {
+  font-size: 9.5px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+.ctl-value {
+  font-size: 10px;
+  color: #f2c14e;
+}

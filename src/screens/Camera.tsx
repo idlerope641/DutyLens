@@ -538,6 +538,51 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         </button>
       </div>
 
+      <div className="ctl-grid">
+        {([
+          ['flash', 'Flash', 'bolt'],
+          ['live', 'Live', 'live'],
+          ['aspect', 'Aspect', 'crop'],
+          ['timer', 'Timer', 'timer'],
+          ['exposure', 'Exposure', 'plusminus'],
+          ['styles', 'Styles', 'dots'],
+          ['depth', 'Depth', 'aperture'],
+          ['night', 'Night mode', 'moon'],
+          ['format', 'Format', 'grid'],
+        ] as const).map(([id, label, icon]) => {
+          const ours = id === 'aspect' || id === 'timer'
+          const value =
+            id === 'aspect' ? (settings.aspect === 'original' ? 'Full' : settings.aspect)
+            : id === 'timer' ? (settings.selfTimer ? `${settings.selfTimer}s` : 'Off')
+            : ''
+          return (
+            <button
+              key={id}
+              className={`ctl ${ours ? '' : 'theirs'} ${value && value !== 'Off' && value !== 'Full' ? 'on' : ''}`}
+              onClick={() => {
+                if (id === 'aspect') {
+                  const order = ['original', '4:3', '16:9', '1:1'] as const
+                  const at = order.indexOf(settings.aspect)
+                  void updateSettings({ aspect: order[(at + 1) % order.length] })
+                } else if (id === 'timer') {
+                  const order = [0, 3, 10] as const
+                  void updateSettings({ selfTimer: order[(order.indexOf(settings.selfTimer) + 1) % order.length] })
+                } else {
+                  toast(`${label} is set inside the phone's own camera screen`)
+                }
+              }}
+            >
+              <span className="ctl-dot"><Icon name={icon} /></span>
+              <span className="ctl-label">{label}</span>
+              {value && <span className="ctl-value">{value}</span>}
+            </button>
+          )
+        })}
+      </div>
+      <p className="tiny" style={{ opacity: 0.5, margin: '4px 0 14px' }}>
+        Aspect and Timer are honoured here; the rest live in the phone's viewfinder.
+      </p>
+
       <h4>Active case</h4>
       <div className="chips">
         <button className={`chip ${!activeCaseId ? 'on' : ''}`} onClick={() => setActiveCase(null)}>
@@ -583,28 +628,6 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         </>
       )}
 
-      <h4>Aspect</h4>
-      <div className="chips">
-        {(['original', '4:3', '16:9', '1:1'] as const).map((a) => (
-          <button key={a} className={`chip ${settings.aspect === a ? 'on' : ''}`} onClick={() => void updateSettings({ aspect: a })}>{a === 'original' ? 'Phone decides' : a}</button>
-        ))}
-      </div>
-      <p className="tiny" style={{ opacity: 0.55, marginTop: 6 }}>
-        The phone's viewfinder has its own FLASH, LIVE, ASPECT and TIMER. Leave this on
-        “Phone decides” to keep whatever you set there; any other choice crops when saved.
-      </p>
-
-      <h4>Toggles</h4>
-      <div className="chips">
-        <button className={`chip ${settings.selfTimer ? 'on' : ''}`} onClick={() => void updateSettings({ selfTimer: settings.selfTimer ? 0 : 3 })}>Timer {settings.selfTimer ? `${settings.selfTimer}s` : 'off'}</button>
-        {settings.captureMethod === 'integrated' && (
-          <>
-            <button className={`chip ${settings.grid ? 'on' : ''}`} onClick={() => void updateSettings({ grid: !settings.grid })}>Grid</button>
-            <button className={`chip ${settings.level ? 'on' : ''}`} onClick={() => void updateSettings({ level: !settings.level })}>Level</button>
-            <button className={`chip ${settings.mirrorFront ? 'on' : ''}`} onClick={() => void updateSettings({ mirrorFront: !settings.mirrorFront })}>Mirror front</button>
-          </>
-        )}
-      </div>
 
       {cam.caps.zoom && (
         <p className="tiny" style={{ opacity: 0.6, marginTop: 10 }}>
