@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, createCase, updateCase, deleteCase, assignCase, mediaUrl, toast, setActiveCase, setSel, setScreen } from '../lib/store'
-import { fmtDay } from '../lib/media'
+import { fmtDateTime } from '../lib/media'
 import Icon from '../components/Icon'
 import type { CaseRecord, MediaRecord } from '../lib/types'
 
@@ -25,7 +25,17 @@ export default function Cases() {
   let list = cases.filter((c) => (showArchived ? true : !c.archived))
   if (query.trim()) {
     const q = query.trim().toLowerCase()
-    list = list.filter((c) => [c.number, c.title, c.officer, c.location].some((v) => v?.toLowerCase().includes(q)))
+    list = list.filter((c) => {
+      const text = [c.number, c.title, c.officer, c.location].some((v) => v?.toLowerCase().includes(q))
+      if (text) return true
+      // "25 dec", "dec 25", "2026-12-25", "25/12" all match the opened or updated day
+      const days = [c.createdAt, c.updatedAt].map((ms) => new Date(ms))
+      return days.some((d) => {
+        const iso = d.toISOString().slice(0, 10)
+        const stamp = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toLowerCase()
+        return iso.includes(q) || stamp.includes(q) || `${d.getDate()}`.padStart(2, '0') === q
+      })
+    })
   }
   list = [...list].sort((a, b) => (sort === 'new' ? b.updatedAt - a.updatedAt : a.number.localeCompare(b.number)))
 
@@ -43,11 +53,20 @@ export default function Cases() {
         </button>
       </header>
 
-      <div className="card tight" style={{ marginBottom: 12 }}>
-        <div className="row">
-          <Icon name="search" />
-          <input className="grow" placeholder="Search cases" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search cases" />
-        </div>
+      <div className="search-field">
+        <Icon name="search" />
+        <input
+          className="grow"
+          placeholder="Search cases, or a date"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search cases"
+        />
+        {query && (
+          <button onClick={() => setQuery('')} aria-label="Clear search">
+            <Icon name="close" />
+          </button>
+        )}
       </div>
 
       <div className="chips" style={{ marginBottom: 12 }}>
@@ -79,7 +98,9 @@ export default function Cases() {
                 <span className="small dim ellipsis" style={{ display: 'block' }}>
                   {c.title || c.incidentType || 'No incident title'}
                 </span>
-                <span className="tiny dim">{counted.get(c.id) ?? 0} item{(counted.get(c.id) ?? 0) === 1 ? '' : 's'} · updated {fmtDay(c.updatedAt)}</span>
+                <span className="tiny dim">
+                  {counted.get(c.id) ?? 0} item{(counted.get(c.id) ?? 0) === 1 ? '' : 's'} · opened {fmtDateTime(c.createdAt)}
+                </span>
               </span>
               <Icon name="chevron" />
             </button>
@@ -94,7 +115,7 @@ export default function Cases() {
   )
 }
 
-function CaseForm({ existing, onClose }: { existing?: CaseRecord; onClose: () => void }) {
+export function CaseForm({ existing, onClose, onCreated }: { existing?: CaseRecord; onClose: () => void; onCreated?: (c: CaseRecord) => void }) {
   const settings = useStore((s) => s.settings)
   const [number, setNumber] = useState(existing?.number ?? '')
   const [title, setTitle] = useState(existing?.title ?? '')
@@ -113,7 +134,10 @@ function CaseForm({ existing, onClose }: { existing?: CaseRecord; onClose: () =>
       toast('Case updated')
     } else {
       const c = await createCase(number, { title, incidentType: type, officer, agency, notes, location, incidentDate: date })
-      if (c) toast(`Case ${c.number} created`)
+      if (c) {
+        toast(`Case ${c.number} created`)
+        onCreated?.(c)
+      }
     }
     onClose()
   }

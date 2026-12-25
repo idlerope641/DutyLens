@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore, setScreen, getState, mediaUrl, trash, assignCase, setSel, createCase, toggleFavorite, type State } from '../lib/store'
 import { fmtDay, fmtTime, fmtDateTime, fmtLongDate, humanBytes } from '../lib/media'
 import { openCapture } from '../lib/capture'
+import { CaseForm } from './Cases'
 import Icon from '../components/Icon'
 import type { MediaRecord } from '../lib/types'
 
@@ -38,7 +39,7 @@ export default function Library() {
   const [filter] = useState<'all' | 'favorites' | 'unassigned' | 'trash' | 'case'>('all')
   const [caseFilter] = useState<string | null>(null)
   const [viewer, setViewer] = useState<string | null>(null)
-  const [picking, setPicking] = useState(false)
+  const [creatingCase, setCreatingCase] = useState(false)
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [selecting, setSelecting] = useState(false)
   const [newCase, setNewCase] = useState('')
@@ -178,7 +179,7 @@ export default function Library() {
           }}>
             <Icon name="share" /> Share
           </button>
-          <button className="btn ghost tiny" onClick={() => setPicking(true)}>
+          <button className="btn ghost tiny" onClick={() => setCreatingCase(true)}>
             <Icon name="folder" /> Case
           </button>
           {filter === 'trash' ? (
@@ -340,12 +341,14 @@ export default function Library() {
         </div>
       )}
       {viewer && <Viewer id={viewer} onClose={() => setViewer(null)} />}
-      {picking && (
-        <CasePicker
-          onClose={() => setPicking(false)}
-          onPick={async (caseId) => {
-            await assignCase(sel, caseId)
-            setPicking(false)
+      {creatingCase && (
+        <CaseForm
+          onClose={() => setCreatingCase(false)}
+          onCreated={async (c) => {
+            await assignCase(sel, c.id)
+            setCreatingCase(false)
+            setSel([])
+            setSelecting(false)
           }}
         />
       )}
@@ -359,66 +362,6 @@ export default function Library() {
           </button>
         </div>
       )}
-    </div>
-  )
-}
-
-function CasePicker({ onClose, onPick }: { onClose: () => void; onPick: (id: string | null) => void }) {
-  const cases = useStore((s: State) => s.cases)
-  const [number, setNumber] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  async function make() {
-    const value = number.trim()
-    if (!value || busy) return
-    setBusy(true)
-    try {
-      const made = await createCase(value)
-      if (made) onPick(made.id)
-      else setBusy(false)
-    } catch {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="modal-wrap" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h3>Assign to a case</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
-            <Icon name="close" />
-          </button>
-        </div>
-        <div className="stack">
-          <div className="row" style={{ gap: 6 }}>
-            <input
-              value={number}
-              onChange={(e) => setNumber(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void make()
-              }}
-              placeholder="New case number"
-              style={{ flex: 1, padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.14)' }}
-            />
-            <button className="btn small" disabled={!number.trim() || busy} onClick={() => void make()}>
-              Create
-            </button>
-          </div>
-          <button className="list-btn" onClick={() => onPick(null)}>
-            <Icon name="folder" /> <span>Unassigned</span>
-          </button>
-          {cases.filter((c) => !c.archived).map((c) => (
-            <button key={c.id} className="list-btn" onClick={() => onPick(c.id)}>
-              <Icon name="case" />
-              <span className="grow">
-                <strong>{c.number}</strong>
-                {c.title && <span className="small dim" style={{ display: 'block' }}>{c.title}</span>}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   )
 }

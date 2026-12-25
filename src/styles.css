@@ -2,6 +2,7 @@
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
   --accent: #2f7bff;
+  --accent-ink: #fff;
   --accent-soft: rgba(47, 123, 255, 0.14);
   --ok: #23b981;
   --warn: #e2a037;
@@ -31,6 +32,7 @@
   --scrim: rgba(0, 0, 0, 0.82);
   --bar: #353535;
   --accent: #ffffff;
+  --accent-ink: #0b1220;
   --accent-soft: rgba(255, 255, 255, 0.12);
 }
 
@@ -388,8 +390,6 @@ p {
   min-height: 44px;
   padding: 0 16px;
   border-radius: 13px;
-  bottom: calc(var(--safe-b) + 96px);
-  top: auto;
   font-size: 15px;
   font-weight: 600;
   background: var(--panel-solid);
@@ -404,7 +404,7 @@ p {
 .btn.primary {
   background: var(--accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--accent-ink, #fff);
   box-shadow: 0 10px 24px rgba(47, 123, 255, 0.32);
 }
 
@@ -1225,6 +1225,8 @@ select.input {
   gap: 9px;
   padding: 9px 14px;
   border-radius: 13px;
+  bottom: calc(var(--safe-b) + 96px);
+  top: auto;
   font-size: 13px;
   font-weight: 650;
   background: rgba(12, 16, 24, 0.94);
@@ -1653,3 +1655,44 @@ select.input {
   color: rgba(255, 255, 255, 0.45);
   margin: 0 0 10px;
 }
+
+/* An icon sitting straight in a row has no size of its own. */
+.card .row > svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 2;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-3);
+}
+.search-field svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.search-field input {
+  background: none;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  padding: 12px 0;
+}
+.search-field button { color: var(--text-3); display: grid; place-items: center; }
+.search-field button svg { width: 15px; height: 15px; }
