@@ -163,7 +163,14 @@ export async function markHealthDirty() {
 
 export async function init() {
   try {
-    const settings: Settings = { ...DEFAULT_SETTINGS, ...(await settingGet<Partial<Settings>>('settings', {})) }
+    const savedSettings = await settingGet<Partial<Settings> & { camV?: number }>('settings', {})
+    const settings: Settings = { ...DEFAULT_SETTINGS, ...savedSettings }
+    // v2: the sheet turned out to be unreliable in an installed copy, so anyone
+    // still on it moves to the preview once.
+    if ((savedSettings.camV ?? 0) < 2) {
+      settings.captureMethod = 'integrated'
+      await settingSet('settings', { ...savedSettings, ...settings, camV: 2 })
+    }
     const media = await idb.all<MediaRecord>('media')
     const cases = await idb.all<CaseRecord>('cases')
     const auditRows = await idb.all<AuditEvent>('audit')
