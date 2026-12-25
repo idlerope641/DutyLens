@@ -54,7 +54,8 @@ for (const at of [join(DOCS, 'index.html'), join(DOCS, 'DutyLens', 'index.html')
 
 // Build stamp: the app compares this and reloads itself when it moved, so an
 // update arrives without deleting and re-adding the Home Screen copy.
-const stamp = createHash('sha256').update(rootHtml).digest('hex').slice(0, 12)
+const assets = (await readdir(join(DOCS, 'assets'))).sort().join(',')
+const stamp = createHash('sha256').update(rootHtml).update(assets).digest('hex').slice(0, 12)
 for (const at of [join(DOCS, 'version.json'), join(DOCS, 'DutyLens', 'version.json')]) {
   await writeFile(at, JSON.stringify({ v: stamp }))
 }
