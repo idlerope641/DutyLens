@@ -111,7 +111,7 @@ export default function Library() {
 
   return (
     <div className="screen">
-      <header className="lib-head">
+      <header className={`lib-head${selecting ? ' selecting' : ''}`}>
         {(selecting || list.length > 0) && (
           <button
             className="lib-select"
@@ -160,7 +160,7 @@ export default function Library() {
       {/* The mock-up has no filter chips: search stays, and the day groups pass by. */}
 
       {selecting && (
-        <div className="card tight row" style={{ marginBottom: 12, position: 'sticky', top: 6, zIndex: 5 }}>
+        <div className="sel-bar">
           <strong className="small">{sel.length} selected</strong>
           <button
             className="btn ghost tiny"
