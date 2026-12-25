@@ -269,7 +269,7 @@ export default function App() {
       )}
 
       {screen === 'library' && (
-        <button className="icon-btn" style={{ position: 'fixed', top: 'calc(var(--safe-t) + 14px)', right: 16, zIndex: 30 }} aria-label="Settings" onClick={() => setScreen('settings')}>
+        <button className="icon-btn" style={{ position: 'absolute', top: 'calc(var(--safe-t) + 14px)', right: 16, zIndex: 30 }} aria-label="Settings" onClick={() => setScreen('settings')}>
           <Icon name="gear" />
         </button>
       )}
