@@ -4,10 +4,10 @@ tsconfig.tsbuildinfo
 *.tsbuildinfo
 .DS_Store
 *.log
-feed.json
+feed*.json
 transcript.json
 craft.json
-usage.json
+usage*.json
 inbox/
 capture/
 investigation.cany/
