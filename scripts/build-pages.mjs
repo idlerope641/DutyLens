@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { readdir, readFile, rm, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
 
 const APP = fileURLToPath(new URL('../', import.meta.url))
 const DOCS = join(APP, 'docs')
@@ -49,6 +50,13 @@ for (const at of [join(DOCS, 'index.html'), join(DOCS, 'DutyLens', 'index.html')
     at,
     html.replaceAll('"./icons/', '"/DutyLens/icons/').replaceAll('"./manifest.webmanifest"', '"/DutyLens/manifest.webmanifest"'),
   )
+}
+
+// Build stamp: the app compares this and reloads itself when it moved, so an
+// update arrives without deleting and re-adding the Home Screen copy.
+const stamp = createHash('sha256').update(rootHtml).digest('hex').slice(0, 12)
+for (const at of [join(DOCS, 'version.json'), join(DOCS, 'DutyLens', 'version.json')]) {
+  await writeFile(at, JSON.stringify({ v: stamp }))
 }
 
 await writeFile(join(DOCS, '.nojekyll'), '')
