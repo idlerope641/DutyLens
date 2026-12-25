@@ -52,7 +52,9 @@ export default function Camera() {
       .catch(() => undefined)
   }, [])
 
-  const system = settings.captureMethod === 'system'
+  // Stock camera until the camera permission exists, then the app's own. The
+  // prompt is asked after a shot, so opening the app never waits on it.
+  const system = settings.captureMethod === 'system' || !previewAllowed
 
   // Stills are grabbed straight off the stream, so a photo uses the largest
   // frame the phone will give, not the (much smaller) video size.
@@ -70,8 +72,7 @@ export default function Camera() {
     // all; in in-app mode the preview waits for the Start preview tap. Either
     // way, arriving on this screen never asks for permission.
     if (system) return
-    // Ask the browser first: only start silently when it will not prompt. A
-    // refused grant shows a button rather than a spinner that never resolves.
+    // Ask the browser first: only start silently when it will not prompt.
     navigator.permissions
       ?.query({ name: 'camera' as PermissionName })
       .then((p) => {
