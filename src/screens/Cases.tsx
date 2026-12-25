@@ -202,7 +202,14 @@ export function CaseForm({ existing, onClose, onCreated, compact }: { existing?:
         <div className="stack">
           <label className="field">
             <span>Case number · required</span>
-            <input className="input mono" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="24-001234" autoFocus />
+            <input
+              className="input mono"
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+              placeholder="24-001234"
+              /* compact: no keyboard until the field is tapped, so the sheet shows first */
+              autoFocus={!compact}
+            />
           </label>
           {!more && (
             <button type="button" className="more-row" onClick={() => setMore(true)}>
