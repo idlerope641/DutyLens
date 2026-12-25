@@ -1455,3 +1455,14 @@ select.input {
   stroke-width: 2;
   stroke-linecap: round;
 }
+
+/* Small icons under the shutter: sized and outlined, or they render as blobs. */
+.row button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
