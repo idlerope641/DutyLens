@@ -52,7 +52,7 @@ export default function Camera() {
       .catch(() => undefined)
   }, [])
 
-  const system = settings.captureMethod === 'system' || !previewAllowed
+  const system = settings.captureMethod === 'system'
 
   // Stills are grabbed straight off the stream, so a photo uses the largest
   // frame the phone will give, not the (much smaller) video size.
