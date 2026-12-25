@@ -447,7 +447,17 @@ export function Viewer({ id, onClose }: { id: string; onClose: () => void }) {
                 <Icon name="close" />
               </button>
             </div>
-            <MetaRow k="Captured" v={fmtDateTime(rec.createdAt)} />
+            <MetaRow
+              k="Captured"
+              v={new Date(rec.createdAt).toLocaleString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              })}
+            />
             <MetaRow k="Source" v={rec.source === 'integrated' ? 'DutyLens preview (video frame)' : rec.source === 'sensor' ? 'DutyLens camera (sensor still)' : rec.source === 'system' ? 'iPhone camera' : 'Imported'} />
             <MetaRow k="Case" v={c ? `${c.number}${c.title ? ' · ' + c.title : ''}` : 'Unassigned'} />
             <MetaRow k="Type" v={`${rec.mime}${rec.ext ? ' .' + rec.ext : ''}`} />
