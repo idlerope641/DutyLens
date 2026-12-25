@@ -40,6 +40,7 @@ export default function Library() {
   const [viewer, setViewer] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [selecting, setSelecting] = useState(false)
   const [newCase, setNewCase] = useState('')
   const [trashItems, setTrashItems] = useState<MediaRecord[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -110,13 +111,20 @@ export default function Library() {
   return (
     <div className="screen">
       <header className="lib-head">
-        {(sel.length > 0 || list.length > 0) && (
+        {(selecting || list.length > 0) && (
           <button
             className="lib-select"
-            onClick={() => setSel(sel.length ? [] : [list[0].id])}
-            aria-label={sel.length ? 'Exit selection' : 'Select photos'}
+            onClick={() => {
+              if (selecting) {
+                setSel([])
+                setSelecting(false)
+              } else {
+                setSelecting(true)
+              }
+            }}
+            aria-label={selecting ? 'Exit selection' : 'Select photos'}
           >
-            {sel.length ? <Icon name="close" /> : 'Select'}
+            {selecting ? <Icon name="close" /> : 'Select'}
           </button>
         )}
         <h1 className="lib-title">Duty Photos</h1>
@@ -150,12 +158,15 @@ export default function Library() {
 
       {/* The mock-up has no filter chips: search stays, and the day groups pass by. */}
 
-      {sel.length > 0 && (
+      {selecting && (
         <div className="card tight row" style={{ marginBottom: 12, position: 'sticky', top: 6, zIndex: 5 }}>
           <strong className="small">{sel.length} selected</strong>
           <button
             className="btn ghost tiny"
-            onClick={() => setSel(list.map((m) => m.id))}
+            onClick={() => {
+              setSelecting(true)
+              setSel(list.map((m) => m.id))
+            }}
             disabled={sel.length === list.length}
           >
             All
@@ -223,10 +234,10 @@ export default function Library() {
                 <button
                   key={m.id}
                   className={`tile ${sel.includes(m.id) ? 'on' : ''}`}
-                  onClick={() => (sel.length ? toggle(m.id) : setViewer(m.id))}
+                  onClick={() => (selecting ? toggle(m.id) : setViewer(m.id))}
                   onContextMenu={(e) => {
                     e.preventDefault()
-                    if (sel.length) toggle(m.id)
+                    if (selecting) toggle(m.id)
                     else setMenuFor(m.id)
                   }}
                   aria-label={`Open item from ${fmtTime(m.createdAt)}`}
@@ -236,7 +247,7 @@ export default function Library() {
                   {m.edit && <span className="badge" style={{ left: 'auto', right: 5 }}>EDITED</span>}
                   {m.encrypted && <span className="badge" style={{ top: 'auto', bottom: 30, left: 5 }}>🔒</span>}
                   {m.checksumBad && <span className="badge" style={{ background: '#8c201e', top: 'auto', bottom: 5, left: 5 }}>CHECKSUM</span>}
-                  {sel.length > 0 && (
+                  {selecting && (
                     <span className={`sel ${sel.includes(m.id) ? 'on' : ''}`}>
                       {sel.includes(m.id) && <Icon name="check" />}
                     </span>
