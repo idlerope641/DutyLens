@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, setScreen, getState, mediaUrl, trash, assignCase, setSel, type State } from '../lib/store'
-import { fmtDay, fmtTime, fmtDateTime, humanBytes } from '../lib/media'
+import { fmtDay, fmtTime, fmtDateTime, fmtLongDate, humanBytes } from '../lib/media'
 import Icon from '../components/Icon'
 import type { MediaRecord } from '../lib/types'
 
@@ -75,23 +75,14 @@ export default function Library() {
     setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id])
   }
 
+  // One line under the title: the newest capture's date, or today when empty.
+  const dateLine = fmtLongDate(list[0]?.createdAt ?? Date.now())
+
   return (
     <div className="screen">
-      <header className="masthead">
-        <div>
-          <h1 className="name" style={{ fontSize: 27 }}>Library</h1>
-          <p className="small muted">
-            {media.length} item{media.length === 1 ? '' : 's'} · offline · never in your Camera Roll
-          </p>
-        </div>
-        <div className="row">
-          <button className="icon-btn" aria-label="Import from Files or Photos" onClick={() => fileRef.current?.click()}>
-            <Icon name="upload" />
-          </button>
-          <button className="icon-btn" aria-label="Camera" onClick={() => setScreen('camera')}>
-            <Icon name="camera" />
-          </button>
-        </div>
+      <header className="lib-head">
+        <h1 className="lib-title">Duty Photos</h1>
+        <p className="lib-date">{dateLine}</p>
       </header>
 
       <input
@@ -121,28 +112,7 @@ export default function Library() {
         </div>
       </div>
 
-      <div className="chips" style={{ marginBottom: 12 }}>
-        {(['all', 'favorites', 'unassigned', 'trash'] as const).map((f) => (
-          <button key={f} className={`chip ${filter === f ? 'on' : ''}`} onClick={() => setFilter(f)}>
-            {f === 'all' ? 'All' : f === 'favorites' ? 'Favorites' : f === 'unassigned' ? 'Unassigned' : 'Recently Deleted'}
-          </button>
-        ))}
-        {cases.filter((c) => !c.archived).slice(0, 3).map((c) => (
-          <button
-            key={c.id}
-            className={`chip ${filter === 'case' && caseFilter === c.id ? 'on' : ''}`}
-            onClick={() => {
-              setFilter('case')
-              setCaseFilter(c.id)
-            }}
-          >
-            {c.number}
-          </button>
-        ))}
-        <button className="chip" onClick={() => setSort(sort === 'new' ? 'old' : 'new')}>
-          {sort === 'new' ? 'Newest' : 'Oldest'}
-        </button>
-      </div>
+      {/* The mock-up has no filter chips: search and sort stay, driven from the head. */}
 
       {sel.length > 0 && (
         <div className="card tight row" style={{ marginBottom: 12, position: 'sticky', top: 6, zIndex: 5 }}>

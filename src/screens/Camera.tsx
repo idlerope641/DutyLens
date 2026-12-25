@@ -188,6 +188,16 @@ export default function Camera() {
       <div className={`viewfinder ${cam.facing === 'user' && settings.mirrorFront ? 'mirror' : ''}`}>
         <video ref={cam.videoRef} playsInline muted autoPlay hidden={system} />
 
+        {/* Sheet mode has no stream, so the last shot fills the frame instead
+            of leaving a black hole. */}
+        {system && lastUrl && <img className="sheet-backdrop" src={lastUrl} alt="" />}
+        {system && !lastUrl && (
+          <div className="sheet-empty">
+            <Icon name="camera" />
+            <span>Tap the shutter</span>
+          </div>
+        )}
+
         <input
           ref={photoInput}
           type="file"

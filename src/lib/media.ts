@@ -185,6 +185,11 @@ export function fmtTime(ms: number): string {
   return new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 }
 
+/** Full written date, as the Library head shows it: "December 22, 2026". */
+export function fmtLongDate(ms: number): string {
+  return new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+}
+
 export function fmtDay(ms: number): string {
   const d = new Date(ms)
   const today = new Date()
