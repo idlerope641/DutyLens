@@ -78,14 +78,43 @@ export default function Library() {
     setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id])
   }
 
-  // One line under the title: the newest capture's date, or today when empty.
-  const dateLine = fmtLongDate(list[0]?.createdAt ?? Date.now())
+  // The date under the title follows the scroll: whichever day group is at the
+  // top is the one shown, so it reads like a running header.
+  const [activeDay, setActiveDay] = useState('')
+  useEffect(() => {
+    const find = () => {
+      const heads = Array.from(document.querySelectorAll<HTMLElement>('[data-day]'))
+      if (!heads.length) return setActiveDay('')
+      let current = heads[0].dataset.day ?? ''
+      for (const h of heads) {
+        if (h.getBoundingClientRect().top <= 130) current = h.dataset.day ?? current
+      }
+      setActiveDay(current)
+    }
+    find()
+    let frame = 0
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        find()
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [list.length])
 
   return (
     <div className="screen">
       <header className="lib-head">
+        {sel.length === 0 && list.length > 0 && (
+          <button className="lib-select" onClick={() => setSel([list[0].id])}>Select</button>
+        )}
         <h1 className="lib-title">Duty Photos</h1>
-        <p className="lib-date">{dateLine}</p>
+        <p className="lib-date">{activeDay || fmtLongDate(Date.now())}</p>
       </header>
 
       <input
@@ -118,6 +147,13 @@ export default function Library() {
       {sel.length > 0 && (
         <div className="card tight row" style={{ marginBottom: 12, position: 'sticky', top: 6, zIndex: 5 }}>
           <strong className="small">{sel.length} selected</strong>
+          <button
+            className="btn ghost tiny"
+            onClick={() => setSel(list.map((m) => m.id))}
+            disabled={sel.length === list.length}
+          >
+            All
+          </button>
           <span className="grow" />
           <button className="btn ghost tiny" onClick={async () => {
             const { shareItems } = await import('../lib/export')
@@ -175,7 +211,7 @@ export default function Library() {
       ) : (
         groups.map((g) => (
           <section key={g.day}>
-            <h2 className="date-head">
+            <h2 className="date-head" data-day={g.day}>
               <span>{g.day}</span>
               <span className="dim">{g.items.length}</span>
             </h2>
