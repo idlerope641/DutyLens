@@ -71,6 +71,7 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
+  overflow-x: hidden;
   text-rendering: optimizeLegibility;
 }
 
@@ -1696,3 +1697,33 @@ select.input {
 }
 .search-field button { color: var(--text-3); display: grid; place-items: center; }
 .search-field button svg { width: 15px; height: 15px; }
+
+/* Swipe a case left to delete it; the row slides, only a strip goes red. */
+.swipe-row {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.swipe-del {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 110px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #fff;
+  background: #c8342f;
+}
+.swipe-del svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 2; }
+.swipe-face {
+  position: relative;
+  width: 100%;
+  background: var(--panel);
+  transition: transform 160ms var(--ease);
+  touch-action: pan-y;
+}
+
+/* Swipe rows must never widen the page. */
+.stack, .swipe-row, .swipe-face { max-width: 100%; }

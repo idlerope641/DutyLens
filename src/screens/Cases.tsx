@@ -9,6 +9,8 @@ export default function Cases() {
   const cases = useStore((s) => s.cases)
   const media = useStore((s) => s.media)
   const [query, setQuery] = useState('')
+  const [swiped, setSwiped] = useState<{ id: string; dx: number } | null>(null)
+  const drag = useRef<{ id: string; x: number; dx: number } | null>(null)
   const [sort, setSort] = useState<'new' | 'number'>('new')
   const [showArchived, setShowArchived] = useState(false)
   const [editing, setEditing] = useState<CaseRecord | null>(null)
@@ -89,7 +91,49 @@ export default function Cases() {
       ) : (
         <div className="stack">
           {list.map((c) => (
-            <button key={c.id} className="list-btn" onClick={() => setDetail(c.id)}>
+            <div className="swipe-row" key={c.id}>
+              <button
+                className="swipe-del"
+                onClick={async () => {
+                  await deleteCase(c.id, false)
+                  setSwiped(null)
+                  toast('Case deleted · its items stay in the library')
+                }}
+                aria-label={`Delete case ${c.number}`}
+              >
+                <Icon name="trash" />
+                Delete
+              </button>
+              <button
+                className="list-btn swipe-face"
+                style={{ transform: `translateX(${swiped?.id === c.id ? swiped.dx : 0}px)` }}
+                onPointerDown={(e) => {
+                  drag.current = { id: c.id, x: e.clientX, dx: swiped?.id === c.id ? swiped.dx : 0 }
+                }}
+                onPointerMove={(e) => {
+                  const d = drag.current
+                  if (!d || d.id !== c.id) return
+                  const dx = Math.min(0, Math.max(-110, d.dx + e.clientX - d.x))
+                  if (Math.abs(dx) > 4) setSwiped({ id: c.id, dx })
+                }}
+                onPointerUp={() => {
+                  const d = drag.current
+                  drag.current = null
+                  if (!d) return
+                  const open = (swiped?.id === c.id ? swiped.dx : 0) < -56
+                  setSwiped(open ? { id: c.id, dx: -110 } : null)
+                }}
+                onPointerCancel={() => {
+                  drag.current = null
+                }}
+                onClick={() => {
+                  if (swiped?.id === c.id) {
+                    setSwiped(null)
+                    return
+                  }
+                  setDetail(c.id)
+                }}
+              >
               <Icon name="case" />
               <span className="grow">
                 <strong className="mono">{c.number}</strong>
@@ -103,7 +147,8 @@ export default function Cases() {
                 </span>
               </span>
               <Icon name="chevron" />
-            </button>
+              </button>
+            </div>
           ))}
         </div>
       )}
