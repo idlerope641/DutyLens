@@ -27,6 +27,8 @@ export default function Camera() {
   const [countdown, setCountdown] = useState(0)
   const [previewAsked, setPreviewAsked] = useState(false)
   const swipe = useRef<{ x: number; y: number } | null>(null)
+  const holdTimer = useRef<number>()
+  const holdLoop = useRef<number>()
   const [flash, setFlash] = useState(false)
   const [busy, setBusy] = useState(false)
   const [level, setLevel] = useState<'ok' | 'warn' | 'block'>('ok')
@@ -93,6 +95,13 @@ export default function Camera() {
       window.removeEventListener('dl-captured', onCaptured)
     }
   }, [])
+
+  useEffect(() => {
+    if (system || !cam.stream || !settings.autoEvery || recording) return
+    const t = window.setInterval(() => void shoot(), settings.autoEvery * 1000)
+    return () => window.clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [system, cam.stream, settings.autoEvery, recording])
 
   useEffect(() => {
     void storageWarnLevel().then(setLevel)
@@ -263,7 +272,26 @@ export default function Camera() {
         if (dx > 70 && dy < 60) setScreen('library')
       }}
     >
-      <div className={`viewfinder ${cam.facing === 'user' && settings.mirrorFront ? 'mirror' : ''}`}>
+      <div
+        className={`viewfinder ${cam.facing === 'user' && settings.mirrorFront ? 'mirror' : ''}`}
+        onClick={() => {
+          if (!system && cam.stream && !recording) void shoot()
+        }}
+        onPointerDown={() => {
+          if (system || !cam.stream || recording) return
+          holdTimer.current = window.setTimeout(() => {
+            holdLoop.current = window.setInterval(() => void shoot(), 260)
+          }, 420)
+        }}
+        onPointerUp={() => {
+          window.clearTimeout(holdTimer.current)
+          window.clearInterval(holdLoop.current)
+        }}
+        onPointerLeave={() => {
+          window.clearTimeout(holdTimer.current)
+          window.clearInterval(holdLoop.current)
+        }}
+      >
         <video ref={cam.videoRef} playsInline muted autoPlay hidden={system} />
 
         {system && (
@@ -598,6 +626,22 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
       <p className="tiny" style={{ opacity: 0.55, margin: '6px 0 12px' }}>
         The app keeps shots out of Photos. The phone camera is the system one: stock
         quality, but each shot is also saved to your Camera Roll.
+      </p>
+
+      <h4>Auto</h4>
+      <div className="chips">
+        {([0, 5, 10] as const).map((n) => (
+          <button
+            key={n}
+            className={`chip ${settings.autoEvery === n ? 'on' : ''}`}
+            onClick={() => void updateSettings({ autoEvery: n })}
+          >
+            {n === 0 ? 'Off' : `Every ${n}s`}
+          </button>
+        ))}
+      </div>
+      <p className="tiny" style={{ opacity: 0.55, margin: '6px 0 12px' }}>
+        Fires by itself while the preview is up. Tap the frame for one shot, hold it for a burst.
       </p>
 
       <h4>Active case</h4>

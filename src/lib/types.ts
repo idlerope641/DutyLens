@@ -105,6 +105,8 @@ export interface Settings {
   aspect: 'original' | '4:3' | '16:9' | '1:1'
   /** A look applied to the saved file. */
   look: 'none' | 'vivid' | 'mono' | 'warm'
+  /** Shoot by itself every N seconds while the preview is up. */
+  autoEvery: 0 | 5 | 10
   /** Output encoding for stills. */
   format: 'jpeg' | 'png' | 'webp'
   mirrorFront: boolean
@@ -138,6 +140,7 @@ export const DEFAULT_SETTINGS: Settings = {
   level: true,
   aspect: 'original',
   look: 'none',
+  autoEvery: 0,
   format: 'jpeg',
   mirrorFront: true,
   selfTimer: 0,
