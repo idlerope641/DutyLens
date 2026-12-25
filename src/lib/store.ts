@@ -171,6 +171,7 @@ export async function init() {
       settings.captureMethod = 'system'
       await settingSet('settings', { ...savedSettings, ...settings, camV: 8 })
     }
+
     // Case numbers start with the current year, which is the usual convention.
     if (!settings.casePrefix && (savedSettings.camV ?? 0) < 9) {
       settings.casePrefix = `${new Date().getFullYear()}-`
@@ -553,12 +554,6 @@ export async function recoverOnLaunch() {
     }
   }
   if (recovered) {
-    // Case numbers start with the current year, which is the usual convention.
-    if (!settings.casePrefix && (savedSettings.camV ?? 0) < 9) {
-      settings.casePrefix = `${new Date().getFullYear()}-`
-      await settingSet('settings', { ...savedSettings, ...settings, camV: 9 })
-    }
-
     const media = await idb.all<MediaRecord>('media')
     set({ media: media.filter((m) => !m.deletedAt) })
     toast(`Recovered ${recovered} interrupted save${recovered === 1 ? '' : 's'}`)
