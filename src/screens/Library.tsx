@@ -381,8 +381,13 @@ export default function Library() {
       {screen === 'library' && trashItems.length > 0 && filter === 'trash' && (
         <div style={{ marginTop: 18 }}>
           <button className="btn wide danger" onClick={async () => {
+            const ids = sel.length ? sel : trashItems.map((t) => t.id)
+            // Drop them from the list at once: the file work behind it takes a
+            // moment per item and the screen must not look stuck.
+            setTrashItems((prev) => prev.filter((t) => !ids.includes(t.id)))
+            setSel([])
             const { purge } = await import('../lib/store')
-            await purge(sel.length ? sel : trashItems.map((t) => t.id))
+            await purge(ids)
           }}>
             <Icon name="trash" /> Delete {sel.length ? `${sel.length} ` : 'all '}permanently
           </button>
