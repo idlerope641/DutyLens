@@ -41,6 +41,10 @@ export interface Annotation {
 
 export interface MediaRecord {
   id: string
+  /** Coordinates recorded at capture, when the setting is on. */
+  lat?: number
+  lon?: number
+  place?: string
   kind: MediaKind
   mime: string
   ext: string

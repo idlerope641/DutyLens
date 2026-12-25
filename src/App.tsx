@@ -22,6 +22,9 @@ export default function App() {
   const aspectNow = useStore((s) => s.settings.aspect)
   const lookNow = useStore((s) => s.settings.look)
   const formatNow = useStore((s) => s.settings.format)
+  const stampNow = useStore((s) => s.settings.stamp)
+  const gpsNow = useStore((s) => s.settings.gps)
+  const caseNow = useStore((s) => (s.activeCaseId ? s.cases.find((c) => c.id === s.activeCaseId)?.number ?? '' : ''))
 
   // One pair of inputs for the whole app: the dock can click them inside the tap.
   const photoInput = useRef<HTMLInputElement>(null)
@@ -46,12 +49,13 @@ export default function App() {
   }, [ready, captureMethod])
 
   // The sheet hands back the full frame; crop, look and encoding happen here.
-  async function prepared(file: File): Promise<Blob> {
+  async function prepared(file: File, coordsNow: { lat: number; lon: number } | null): Promise<Blob> {
     const look = lookNow
     const format = formatNow
     const type = format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg'
     const filter = look === 'mono' ? 'grayscale(1) contrast(1.05)' : look === 'vivid' ? 'saturate(1.35) contrast(1.08)' : look === 'warm' ? 'sepia(0.22) saturate(1.15)' : 'none'
-    if (aspectNow === 'original' && look === 'none' && format === 'jpeg') return file
+    const needCanvas = aspectNow !== 'original' || look !== 'none' || format !== 'jpeg' || stampNow
+    if (!needCanvas) return file
     try {
       const bmp = await createImageBitmap(file)
       const target = aspectNow === 'original' ? bmp.width / bmp.height : aspectNow === '1:1' ? 1 : aspectNow === '4:3' ? 4 / 3 : 16 / 9
@@ -69,6 +73,22 @@ export default function App() {
       ctx.imageSmoothingQuality = 'high'
       ctx.filter = filter
       ctx.drawImage(bmp, (bmp.width - w) / 2, (bmp.height - h) / 2, w, h, 0, 0, w, h)
+      if (stampNow) {
+        const pad = Math.round(w * 0.022)
+        const line = Math.max(13, Math.round(w * 0.026))
+        const rows = [
+          new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          caseNow ? `Case ${caseNow}` : 'No case',
+          coordsNow ? `${coordsNow.lat.toFixed(5)}, ${coordsNow.lon.toFixed(5)}` : '',
+        ].filter(Boolean)
+        ctx.filter = 'none'
+        ctx.font = `600 ${line}px -apple-system, system-ui, sans-serif`
+        const widest = Math.max(...rows.map((r) => ctx.measureText(r).width))
+        ctx.fillStyle = 'rgba(0,0,0,0.55)'
+        ctx.fillRect(pad / 2, h - pad / 2 - rows.length * (line + 6), widest + pad, rows.length * (line + 6) + 6)
+        ctx.fillStyle = '#fff'
+        rows.forEach((r, i) => ctx.fillText(r, pad, h - pad + 4 - (rows.length - 1 - i) * (line + 6)))
+      }
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.95))
       return blob ?? file
     } catch {
@@ -76,10 +96,28 @@ export default function App() {
     }
   }
 
+  function where(): Promise<{ lat: number; lon: number } | null> {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null)
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 },
+      )
+    })
+  }
+
   async function stored(file: File, kind: 'photo' | 'video') {
     try {
-      const blob = kind === 'photo' ? await prepared(file) : file
-      await saveCapture({ blob, kind, source: 'system', originalName: file.name })
+      const pos = kind === 'photo' && gpsNow ? await where() : null
+      const blob = kind === 'photo' ? await prepared(file, pos) : file
+      await saveCapture({
+        blob,
+        kind,
+        source: 'system',
+        originalName: file.name,
+        ...(pos ? { lat: pos.lat, lon: pos.lon } : {}),
+      } as Parameters<typeof saveCapture>[0])
       window.dispatchEvent(new Event('dl-captured'))
       toast('Saved to your library')
     } catch {
