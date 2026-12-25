@@ -1761,3 +1761,5 @@ select.input {
 }
 .sel-bar strong { flex: 0 0 auto; }
 .sel-bar .btn.tiny { padding: 0 11px; }
+
+.pill.pending { background: rgba(242, 193, 78, 0.16); border-color: rgba(242, 193, 78, 0.45); color: #f2c14e; }

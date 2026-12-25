@@ -23,6 +23,13 @@ export default function Cases() {
     return map
   }, [media])
 
+  // Items captured since the last export: the thing to clear before handover.
+  const pending = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const m of media) if (m.caseId && !m.exportedAt) map.set(m.caseId, (map.get(m.caseId) ?? 0) + 1)
+    return map
+  }, [media])
+
   let list = cases.filter((c) => (showArchived ? true : !c.archived))
   if (query.trim()) {
     const q = query.trim().toLowerCase()
@@ -138,6 +145,9 @@ export default function Cases() {
               <span className="grow">
                 <strong className="mono">{c.number}</strong>
                 {c.archived && <span className="pill" style={{ marginLeft: 8 }}>Archived</span>}
+                {(pending.get(c.id) ?? 0) > 0 && (
+                  <span className="pill pending" style={{ marginLeft: 8 }}>{pending.get(c.id)} pending</span>
+                )}
                 <span className="small dim ellipsis" style={{ display: 'block' }}>
                   {c.title || c.incidentType || 'No incident title'}
                 </span>
