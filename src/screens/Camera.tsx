@@ -386,7 +386,7 @@ export default function Camera() {
         )}
       </div>
 
-      {!system && !cam.stream && !cam.error && (
+      {!system && !cam.stream && !cam.error && !previewAsked && (
         <div className="cam-error">
           <div>
             <h3>{previewAsked ? 'Starting the preview…' : 'Preview is off'}</h3>
