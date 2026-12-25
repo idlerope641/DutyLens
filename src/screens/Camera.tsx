@@ -44,7 +44,15 @@ export default function Camera() {
   const standalone = (window.navigator as { standalone?: boolean }).standalone === true
   const system = settings.captureMethod === 'system' && !standalone
 
-  const res = settings.videoResolution === '2160' ? { width: 3840, height: 2160 } : settings.videoResolution === '1080' ? { width: 1920, height: 1080 } : { width: 1280, height: 720 }
+  // Stills are grabbed straight off the stream, so a photo uses the largest
+  // frame the phone will give, not the (much smaller) video size.
+  const res = mode === 'photo'
+    ? { width: 4032, height: 3024 }
+    : settings.videoResolution === '2160'
+      ? { width: 3840, height: 2160 }
+      : settings.videoResolution === '1080'
+        ? { width: 1920, height: 1080 }
+        : { width: 1280, height: 720 }
   const cam = useCamera({ resolution: res, fps: settings.videoFps, audio: mode !== 'photo' })
 
   useEffect(() => {
@@ -53,8 +61,9 @@ export default function Camera() {
     // permission prompt appears just from arriving on this screen.
     if (!system || previewAsked) void cam.start()
     return () => cam.stop()
+    // mode is in here so switching to photos re-negotiates at photo size
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.captureMethod])
+  }, [settings.captureMethod, mode])
 
   useEffect(() => {
     void storageWarnLevel().then(setLevel)
