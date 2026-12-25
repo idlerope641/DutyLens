@@ -10,9 +10,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 )
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  // A new build must reach an installed copy by itself: compare the served stamp
-  // with the last one seen, and reload once when it moved.
-  void (async () => {
+  // A new build must reach an installed copy by itself. iOS resumes a killed web
+  // app from a snapshot instead of navigating, so this runs on resume as well as
+  // on a cold load: compare the served stamp, reload once when it moved.
+  async function checkFresh() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' })
       if (!res.ok) return
@@ -30,7 +31,12 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     } catch {
       /* offline */
     }
-  })()
+  }
+
+  void checkFresh()
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void checkFresh()
+  })
 
   window.addEventListener('load', () => {
     // Relative to the page, so the scope follows wherever the built copy sits.
