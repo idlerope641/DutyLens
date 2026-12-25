@@ -1519,3 +1519,28 @@ select.input {
   stroke-linecap: round;
   transform: rotate(-90deg);
 }
+
+/* The mode controls that are visible on the camera itself. */
+.mode-chips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.mode-chips .chip.tiny {
+  padding: 5px 11px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.mode-chips .chip.tiny.on {
+  background: rgba(242, 193, 78, 0.18);
+  border-color: rgba(242, 193, 78, 0.55);
+  color: #f2c14e;
+}
+.mode-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.2);
+}

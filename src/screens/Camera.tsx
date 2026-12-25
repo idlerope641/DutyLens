@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCamera, pickRecorderMime, zoomRange, takePhoto } from '../lib/camera'
-import { useStore, saveCapture, toast, resetSave, setScreen, mediaUrl } from '../lib/store'
+import { useStore, saveCapture, toast, resetSave, setScreen, mediaUrl, updateSettings } from '../lib/store'
 import { storageWarnLevel } from '../lib/store'
 import { isIOS } from '../lib/media'
 import Icon from '../components/Icon'
@@ -398,6 +398,27 @@ export default function Camera() {
           </div>
         )}
 
+        {system && (
+          <div className="mode-chips">
+            {(['4:3', '16:9', '1:1'] as const).map((a) => (
+              <button
+                key={a}
+                className={`chip tiny ${settings.aspect === a ? 'on' : ''}`}
+                onClick={() => void updateSettings({ aspect: a })}
+              >
+                {a}
+              </button>
+            ))}
+            <span className="mode-sep" />
+            <button
+              className={`chip tiny ${settings.selfTimer ? 'on' : ''}`}
+              onClick={() => void updateSettings({ selfTimer: settings.selfTimer ? 0 : 3 })}
+            >
+              {settings.selfTimer ? `Timer ${settings.selfTimer}s` : 'Timer'}
+            </button>
+          </div>
+        )}
+
         <div className="modes-pull-wrap">
           <button className="modes-pull" onClick={() => setSheet(true)} aria-label="Capture settings">
             <Icon name="chevron" />
@@ -435,12 +456,6 @@ export default function Camera() {
         <div className="row" style={{ justifyContent: 'center', gap: 14, fontSize: 11, color: 'rgba(255,255,255,.55)' }}>
           <button onClick={() => void import('../lib/store').then(({ updateSettings }) => updateSettings({ grid: !settings.grid }))} style={{ color: settings.grid ? '#f2c14e' : undefined }} aria-label="Grid">
             <Icon name="grid" />
-          </button>
-          <button onClick={() => void import('../lib/store').then(({ updateSettings }) => updateSettings({ selfTimer: settings.selfTimer ? 0 : 3 }))} style={{ color: settings.selfTimer ? '#f2c14e' : undefined }} aria-label="Self timer">
-            <Icon name="timer" /> {settings.selfTimer ? `${settings.selfTimer}s` : ''}
-          </button>
-          <button onClick={() => void import('../lib/store').then(({ updateSettings }) => updateSettings({ aspect: settings.aspect === '4:3' ? '16:9' : settings.aspect === '16:9' ? '1:1' : '4:3' }))} aria-label="Aspect ratio">
-            <Icon name="crop" /> {settings.aspect}
           </button>
           <button onClick={() => void import('../lib/store').then(({ updateSettings }) => updateSettings({ burst: !settings.burst }))} style={{ color: settings.burst ? '#f2c14e' : undefined }} aria-label="Burst">
             <Icon name="bolt" /> {settings.burst ? 'B' : ''}
