@@ -9,31 +9,42 @@
       "main": true
     }
   },
-  "rewrites": [{ "source": "/DutyLens/(.*)", "destination": "/DutyLens/index.html" }],
-  "headers": [
+  "routes": [
     {
-      "source": "/DutyLens/sw.js",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+      "src": "/DutyLens/sw.js",
+      "headers": { "Cache-Control": "public, max-age=0, must-revalidate" },
+      "continue": true
     },
     {
-      "source": "/DutyLens/manifest.webmanifest",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+      "src": "/DutyLens/manifest.webmanifest",
+      "headers": { "Cache-Control": "public, max-age=0, must-revalidate" },
+      "continue": true
     },
     {
-      "source": "/DutyLens/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "src": "/DutyLens/version.json",
+      "headers": { "Cache-Control": "public, max-age=0, must-revalidate" },
+      "continue": true
     },
     {
-      "source": "/DutyLens/icons/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+      "src": "/DutyLens/assets/(.*)",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "continue": true
     },
     {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "Permissions-Policy", "value": "camera=(self), microphone=(self), geolocation=()" }
-      ]
-    }
+      "src": "/DutyLens/icons/(.*)",
+      "headers": { "Cache-Control": "public, max-age=604800" },
+      "continue": true
+    },
+    {
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()"
+      },
+      "continue": true
+    },
+    { "handle": "filesystem" },
+    { "src": "/DutyLens/(.*)", "dest": "/DutyLens/index.html" }
   ]
 }

@@ -23,4 +23,11 @@ const rebased = html
   .replaceAll('"/manifest.webmanifest"', '"/DutyLens/manifest.webmanifest"')
 
 await writeFile(join(SUB, 'index.html'), rebased)
+
+// The update stamp, same as the Pages build writes. Without it the served file
+// falls through to the rewrite and arrives as HTML.
+const { createHash } = await import('node:crypto')
+const stamp = createHash('sha256').update(rebased).digest('hex').slice(0, 12)
+await writeFile(join(DIST, 'version.json'), JSON.stringify({ v: stamp }))
+await writeFile(join(SUB, 'version.json'), JSON.stringify({ v: stamp }))
 console.log('canonical /DutyLens/ copy written beside the root page')
