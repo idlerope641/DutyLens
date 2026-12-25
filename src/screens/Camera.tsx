@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCamera, pickRecorderMime, zoomRange, takePhoto } from '../lib/camera'
-import { useStore, saveCapture, toast, resetSave, setScreen, mediaUrl, updateSettings } from '../lib/store'
+import { useStore, saveCapture, toast, resetSave, setScreen, mediaUrl } from '../lib/store'
 import { storageWarnLevel } from '../lib/store'
 import { isIOS } from '../lib/media'
 import Icon from '../components/Icon'
@@ -26,6 +26,7 @@ export default function Camera() {
   const [elapsed, setElapsed] = useState(0)
   const [countdown, setCountdown] = useState(0)
   const [previewAsked, setPreviewAsked] = useState(false)
+  const swipe = useRef<{ x: number; y: number } | null>(null)
   const [flash, setFlash] = useState(false)
   const [busy, setBusy] = useState(false)
   const [level, setLevel] = useState<'ok' | 'warn' | 'block'>('ok')
@@ -248,7 +249,20 @@ export default function Camera() {
   const stopped = !!cam.error
 
   return (
-    <div className="cam">
+    <div
+      className="cam"
+      onTouchStart={(e) => {
+        swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      }}
+      onTouchEnd={(e) => {
+        const from = swipe.current
+        swipe.current = null
+        if (!from || sheet) return
+        const dx = e.changedTouches[0].clientX - from.x
+        const dy = Math.abs(e.changedTouches[0].clientY - from.y)
+        if (dx > 70 && dy < 60) setScreen('library')
+      }}
+    >
       <div className={`viewfinder ${cam.facing === 'user' && settings.mirrorFront ? 'mirror' : ''}`}>
         <video ref={cam.videoRef} playsInline muted autoPlay hidden={system} />
 
@@ -369,8 +383,8 @@ export default function Camera() {
             <Icon name="bolt" />
           </button>
         )}
-        <button className="glass-pill round" onClick={() => setSheet(true)} aria-label="Camera settings">
-          <Icon name="sliders" />
+        <button className="glass-pill round" onClick={system ? cam.flipOnly : cam.flip} aria-label="Switch camera">
+          <Icon name="flip" />
         </button>
       </div>
 
@@ -398,40 +412,14 @@ export default function Camera() {
           </div>
         )}
 
-        {system && (
-          <div className="mode-chips">
-            {(['original', '4:3', '16:9', '1:1'] as const).map((a) => (
-              <button
-                key={a}
-                className={`chip tiny ${settings.aspect === a ? 'on' : ''}`}
-                onClick={() => void updateSettings({ aspect: a })}
-              >
-                {a === 'original' ? 'Full' : a}
-              </button>
-            ))}
-            <span className="mode-sep" />
-            <button
-              className={`chip tiny ${settings.selfTimer ? 'on' : ''}`}
-              onClick={() => void updateSettings({ selfTimer: settings.selfTimer ? 0 : 3 })}
-            >
-              {settings.selfTimer ? `Timer ${settings.selfTimer}s` : 'Timer'}
-            </button>
-          </div>
-        )}
-
-        <div className="modes-pull-wrap">
-          <button className="modes-pull" onClick={() => setSheet(true)} aria-label="Capture settings">
-            <Icon name="chevron" />
-            Modes
-          </button>
-        </div>
-        <div className="modes">
-          {(['video', 'photo'] as Mode[]).map((m) => (
-            <button key={m} className={mode === m ? 'on' : ''} onClick={() => !recording && setMode(m)}>
-              {m === 'photo' ? 'PHOTO' : 'VIDEO'}
-            </button>
-          ))}
-        </div>
+        <button
+          className={`shutter ${recording ? 'rec' : ''}`}
+          onClick={onShutter}
+          disabled={busy || !!cam.error}
+          aria-label={recording ? 'Stop recording' : mode === 'photo' ? 'Take photo' : 'Start recording'}
+        >
+          <span className="dot" />
+        </button>
 
         <div className="shutter-row">
           {lastUrl && lastThumb ? (
@@ -444,16 +432,27 @@ export default function Camera() {
             </button>
           )}
 
-          <button className={`shutter ${recording ? 'rec' : ''}`} onClick={onShutter} disabled={busy || !!cam.error} aria-label={recording ? 'Stop recording' : mode === 'photo' ? 'Take photo' : 'Start recording'}>
-            <span className="dot" />
-          </button>
+          <div className="seg" role="tablist" aria-label="Mode">
+            {(['video', 'photo'] as Mode[]).map((m) => (
+              <button
+                key={m}
+                role="tab"
+                aria-selected={mode === m}
+                className={mode === m ? 'on' : ''}
+                onClick={() => !recording && setMode(m)}
+              >
+                {m === 'photo' ? 'PHOTO' : 'VIDEO'}
+              </button>
+            ))}
+          </div>
 
-          <button className="flip-btn" onClick={system ? cam.flipOnly : cam.flip} aria-label="Switch camera">
-            <Icon name="flip" />
+          <button className="flip-btn" onClick={() => setSheet(true)} aria-label="Capture settings">
+            <Icon name="dots" />
           </button>
         </div>
 
-        <div className="row" style={{ justifyContent: 'center', gap: 14, fontSize: 11, color: 'rgba(255,255,255,.55)' }}>
+
+        {!system && <div className="row" style={{ justifyContent: 'center', gap: 14, fontSize: 11, color: 'rgba(255,255,255,.55)' }}>
           <button onClick={() => void import('../lib/store').then(({ updateSettings }) => updateSettings({ grid: !settings.grid }))} style={{ color: settings.grid ? '#f2c14e' : undefined }} aria-label="Grid">
             <Icon name="grid" />
           </button>
@@ -461,7 +460,7 @@ export default function Camera() {
             <Icon name="bolt" /> {settings.burst ? 'B' : ''}
           </button>
           <SystemCaptureButton small />
-        </div>
+        </div>}
         {burstLeft > 0 && <p className="tiny" style={{ textAlign: 'center', marginTop: 8, color: '#fff' }}>{burstLeft} left</p>}
       </div>
 
