@@ -39,9 +39,10 @@ export default function App() {
   useEffect(() => {
     if (!ready || landed.current) return
     landed.current = true
-    if (captureMethod !== 'system' || location.search) return
+    if (location.search) return
     setScreen('camera')
-    openCapture('photo')
+    // Only the phone-camera mode needs the picker; the in-app one starts itself.
+    if (captureMethod === 'system') openCapture('photo')
   }, [ready, captureMethod])
 
   // The sheet hands back the full frame; crop, look and encoding happen here.

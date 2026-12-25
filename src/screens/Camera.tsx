@@ -57,7 +57,10 @@ export default function Camera() {
     // all; in in-app mode the preview waits for the Start preview tap. Either
     // way, arriving on this screen never asks for permission.
     if (system) return
-    if (previewAsked) void cam.start()
+    // In-app mode owns the camera, so it starts itself; there is no prompt step
+    // to wait for beyond iOS's own.
+    setPreviewAsked(true)
+    void cam.start()
     return () => cam.stop()
     // mode is in here so switching to photos re-negotiates at photo size
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,6 +84,7 @@ export default function Camera() {
     // the empty screen rather than stranding the person on a black frame.
     let back = 0
     const onFocus = () => {
+      if (!system) return
       window.clearTimeout(back)
       back = window.setTimeout(() => {
         if (!document.querySelector('.sheet')) setScreen('library')
@@ -94,7 +98,8 @@ export default function Camera() {
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('dl-captured', onCaptured)
     }
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [system])
 
   useEffect(() => {
     if (system || !cam.stream || !settings.autoEvery || recording) return
