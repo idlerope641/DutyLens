@@ -38,11 +38,7 @@ export default function Camera() {
   const sheetTimer = useRef<number>()
   const photoInput = useRef<HTMLInputElement>(null)
   const clipInput = useRef<HTMLInputElement>(null)
-  // The file-picker sheet is refused inside an installed Home Screen app on
-  // this iOS, so the phone's camera only wins in a Safari tab. Installed, take
-  // the preview directly: one prompt, then the shutter works.
-  const standalone = (window.navigator as { standalone?: boolean }).standalone === true
-  const system = settings.captureMethod === 'system' && !standalone
+  const system = settings.captureMethod === 'system'
 
   // Stills are grabbed straight off the stream, so a photo uses the largest
   // frame the phone will give, not the (much smaller) video size.
@@ -64,6 +60,12 @@ export default function Camera() {
     // mode is in here so switching to photos re-negotiates at photo size
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.captureMethod, mode])
+
+  useEffect(() => {
+    const cancel = () => window.clearTimeout(sheetTimer.current)
+    window.addEventListener('blur', cancel)
+    return () => window.removeEventListener('blur', cancel)
+  }, [])
 
   useEffect(() => {
     void storageWarnLevel().then(setLevel)
@@ -102,13 +104,14 @@ export default function Camera() {
       if (busy) return
       if (mode === 'video' || mode === 'slo' || mode === 'time') clipInput.current?.click()
       else photoInput.current?.click()
-      // Home Screen copies on some iOS versions swallow the file picker. If the
-      // sheet has not opened shortly after the tap, use the in-app camera.
+      // Only fall back if the page never lost focus: the picker blurs it. Firing
+      // while the sheet is still opening would dismiss it, which is why this
+      // waits instead of guessing on a short timer.
       window.clearTimeout(sheetTimer.current)
       sheetTimer.current = window.setTimeout(() => {
         setPreviewAsked(true)
         void cam.start()
-      }, 1400)
+      }, 3000)
       return
     }
     const video = cam.videoRef.current
