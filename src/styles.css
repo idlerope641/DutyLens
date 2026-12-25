@@ -159,7 +159,7 @@ p {
 
 .screen {
   flex: 1;
-  padding: calc(var(--safe-t) + 14px) 16px calc(var(--nav-h) + var(--safe-b) + 30px);
+  padding: calc(var(--safe-t) + 14px) 16px calc(var(--nav-h) + var(--safe-b) + 92px);
   max-width: 860px;
   width: 100%;
   margin: 0 auto;
@@ -259,7 +259,7 @@ p {
   right: 0;
   bottom: 0;
   z-index: 40;
-  padding: 0 12px calc(var(--safe-b) + 8px);
+  padding: 0 12px max(4px, calc(var(--safe-b) - 10px));
   pointer-events: none;
 }
 
@@ -1784,9 +1784,18 @@ select.input {
 
 /* Facts worth a glance where the grid ends. */
 .status-panel {
-  margin-top: 22px;
-  padding: 12px 14px;
-  border-top: 1px solid var(--stroke);
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--stroke);
+  background: rgba(18, 22, 30, 0.92);
+  backdrop-filter: blur(16px);
+  z-index: 35;
 }
 .status-panel .row { gap: 10px; align-items: center; }
 .status-panel p { margin: 4px 0 0; }
