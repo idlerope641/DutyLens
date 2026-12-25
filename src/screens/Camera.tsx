@@ -38,7 +38,7 @@ export default function Camera() {
   const sheetTimer = useRef<number>()
   const photoInput = useRef<HTMLInputElement>(null)
   const clipInput = useRef<HTMLInputElement>(null)
-  const system = settings.captureMethod === 'system'
+  const system: boolean = true
 
   // Stills are grabbed straight off the stream, so a photo uses the largest
   // frame the phone will give, not the (much smaller) video size.
@@ -569,19 +569,10 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         ))}
       </div>
 
-      <h4>Capture method</h4>
-      <div className="chips">
-        {(['integrated', 'system'] as const).map((m) => (
-          <button key={m} className={`chip ${settings.captureMethod === m ? 'on' : ''}`} onClick={() => void updateSettings({ captureMethod: m })}>
-            {m === 'integrated' ? 'DutyLens camera' : 'iPhone camera'}
-          </button>
-        ))}
-      </div>
-      <p className="tiny" style={{ opacity: 0.55, marginTop: 6 }}>
-        iPhone camera opens the phone's own capture screen and keeps the full-size still: no browser camera stream and no permission prompt. DutyLens camera shows a live preview inside the app, but each photo is a video frame, and it needs camera permission.
-      </p>
+      <h4>Camera</h4>
+      <p className="tiny">iPhone system camera. Photos and videos are saved to DutyLens.</p>
 
-      {mode !== 'photo' && (
+      {false && mode !== 'photo' && (
         <>
           <h4>Video</h4>
           <div className="chips">
@@ -602,6 +593,7 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         </>
       )}
 
+      <div hidden>
       <h4>Toggles</h4>
       <div className="chips">
         <button className={`chip ${settings.grid ? 'on' : ''}`} onClick={() => void updateSettings({ grid: !settings.grid })}>Grid</button>
@@ -633,6 +625,7 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
           <div>HEIC / RAW / Live Photo: not available to browsers — captured as JPEG instead.</div>
         </div>
       )}
+      </div>
     </div>
   )
 }
