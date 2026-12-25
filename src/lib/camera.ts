@@ -230,7 +230,7 @@ export function useCamera(options: { resolution: { width: number; height: number
 }
 
 /** Draw the current frame, cropped to the chosen aspect ratio. */
-export function grabFrame(video: HTMLVideoElement, aspect: '4:3' | '16:9' | '1:1', mirror: boolean, quality = 0.96): Promise<Blob | null> {
+export function grabFrame(video: HTMLVideoElement, aspect: 'original' | '4:3' | '16:9' | '1:1', mirror: boolean, quality = 0.96): Promise<Blob | null> {
   const vw = video.videoWidth
   const vh = video.videoHeight
   if (!vw || !vh) return Promise.resolve(null)
@@ -247,8 +247,8 @@ export function grabFrame(video: HTMLVideoElement, aspect: '4:3' | '16:9' | '1:1
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality))
 }
 
-function cropCanvas(vw: number, vh: number, aspect: '4:3' | '16:9' | '1:1'): HTMLCanvasElement | null {
-  const target = aspect === '1:1' ? 1 : aspect === '4:3' ? 4 / 3 : 16 / 9
+function cropCanvas(vw: number, vh: number, aspect: 'original' | '4:3' | '16:9' | '1:1'): HTMLCanvasElement | null {
+  const target = aspect === 'original' ? vw / vh : aspect === '1:1' ? 1 : aspect === '4:3' ? 4 / 3 : 16 / 9
   let cw = vw
   let ch = Math.round(vw / target)
   if (ch > vh) {
@@ -277,7 +277,7 @@ type ImageCaptureCtor = new (track: MediaStreamTrack) => ImageCaptureLike
  */
 async function takePhotoNative(
   track: MediaStreamTrack,
-  aspect: '4:3' | '16:9' | '1:1',
+  aspect: 'original' | '4:3' | '16:9' | '1:1',
   quality: number,
 ): Promise<Blob | null> {
   const Ctor = (globalThis as { ImageCapture?: ImageCaptureCtor }).ImageCapture
@@ -301,7 +301,7 @@ async function takePhotoNative(
 }
 
 /** Crop a full-size still to the chosen aspect ratio, keeping its resolution. */
-async function cropStill(blob: Blob, aspect: '4:3' | '16:9' | '1:1', quality: number): Promise<Blob | null> {
+async function cropStill(blob: Blob, aspect: 'original' | '4:3' | '16:9' | '1:1', quality: number): Promise<Blob | null> {
   const bitmap = await createImageBitmap(blob)
   const canvas = cropCanvas(bitmap.width, bitmap.height, aspect)
   if (!canvas) {
@@ -330,7 +330,7 @@ async function cropStill(blob: Blob, aspect: '4:3' | '16:9' | '1:1', quality: nu
 export async function takePhoto(
   video: HTMLVideoElement,
   track: MediaStreamTrack | null,
-  aspect: '4:3' | '16:9' | '1:1',
+  aspect: 'original' | '4:3' | '16:9' | '1:1',
   mirror: boolean,
   quality: number,
 ): Promise<{ blob: Blob; native: boolean } | null> {

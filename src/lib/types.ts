@@ -102,7 +102,7 @@ export interface Settings {
   captureMethod: 'integrated' | 'system'
   grid: boolean
   level: boolean
-  aspect: '4:3' | '16:9' | '1:1'
+  aspect: 'original' | '4:3' | '16:9' | '1:1'
   mirrorFront: boolean
   selfTimer: 0 | 3 | 10
   burst: boolean
@@ -132,7 +132,7 @@ export const DEFAULT_SETTINGS: Settings = {
   captureMethod: 'system',
   grid: true,
   level: true,
-  aspect: '4:3',
+  aspect: 'original',
   mirrorFront: true,
   selfTimer: 0,
   burst: false,

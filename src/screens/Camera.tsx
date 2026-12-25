@@ -400,13 +400,13 @@ export default function Camera() {
 
         {system && (
           <div className="mode-chips">
-            {(['4:3', '16:9', '1:1'] as const).map((a) => (
+            {(['original', '4:3', '16:9', '1:1'] as const).map((a) => (
               <button
                 key={a}
                 className={`chip tiny ${settings.aspect === a ? 'on' : ''}`}
                 onClick={() => void updateSettings({ aspect: a })}
               >
-                {a}
+                {a === 'original' ? 'Full' : a}
               </button>
             ))}
             <span className="mode-sep" />
@@ -586,12 +586,13 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
 
       <h4>Aspect</h4>
       <div className="chips">
-        {(['4:3', '16:9', '1:1'] as const).map((a) => (
-          <button key={a} className={`chip ${settings.aspect === a ? 'on' : ''}`} onClick={() => void updateSettings({ aspect: a })}>{a}</button>
+        {(['original', '4:3', '16:9', '1:1'] as const).map((a) => (
+          <button key={a} className={`chip ${settings.aspect === a ? 'on' : ''}`} onClick={() => void updateSettings({ aspect: a })}>{a === 'original' ? 'Phone decides' : a}</button>
         ))}
       </div>
       <p className="tiny" style={{ opacity: 0.55, marginTop: 6 }}>
-        Cropped when saved. The phone always hands back its full frame.
+        The phone's viewfinder has its own FLASH, LIVE, ASPECT and TIMER. Leave this on
+        “Phone decides” to keep whatever you set there; any other choice crops when saved.
       </p>
 
       <h4>Toggles</h4>

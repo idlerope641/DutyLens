@@ -45,7 +45,7 @@ export default function App() {
   // The sheet always hands back the full frame; an aspect is applied here.
   async function cropped(file: File): Promise<Blob> {
     const aspect = aspectNow
-    if (aspect === '4:3' || !file.type.startsWith('image/')) return file
+    if (aspect === 'original' || !file.type.startsWith('image/')) return file
     try {
       const bmp = await createImageBitmap(file)
       const target = aspect === '1:1' ? 1 : 16 / 9
