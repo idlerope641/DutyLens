@@ -21,6 +21,7 @@ export default function Camera() {
   const [recording, setRecording] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [countdown, setCountdown] = useState(0)
+  const [previewAsked, setPreviewAsked] = useState(false)
   const [flash, setFlash] = useState(false)
   const [busy, setBusy] = useState(false)
   const [level, setLevel] = useState<'ok' | 'warn' | 'block'>('ok')
@@ -39,10 +40,10 @@ export default function Camera() {
   const cam = useCamera({ resolution: res, fps: settings.videoFps, audio: mode !== 'photo' })
 
   useEffect(() => {
-    // The system sheet needs no stream at all, so the camera — and its
-    // permission prompt — is only asked for when the in-app view is chosen.
-    if (!system) return
-    void cam.start()
+    // Nothing opens the camera by itself. In sheet mode the phone is asked at
+    // the shutter; in in-app mode the preview waits for a tap. Either way no
+    // permission prompt appears just from arriving on this screen.
+    if (!system && previewAsked) void cam.start()
     return () => cam.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.captureMethod])
@@ -53,7 +54,7 @@ export default function Camera() {
 
   useEffect(() => {
     const onVis = () => {
-      if (!system) return
+      if (!system && !previewAsked) return
       if (document.hidden) cam.stop()
       else void cam.start()
     }
@@ -255,6 +256,24 @@ export default function Camera() {
           </p>
         )}
       </div>
+
+      {!system && !cam.stream && !cam.error && (
+        <div className="cam-error">
+          <div>
+            <h3>Preview is off</h3>
+            <p>Start the preview to frame with the app’s own controls. The camera is only opened then.</p>
+            <button
+              className="btn primary"
+              onClick={() => {
+                setPreviewAsked(true)
+                void cam.start()
+              }}
+            >
+              Start preview
+            </button>
+          </div>
+        </div>
+      )}
 
       {stopped && (
         <div className="cam-error">
