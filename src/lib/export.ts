@@ -87,7 +87,10 @@ export class ZipBuilder {
 }
 
 function safe(name: string) {
-  return name.replace(/[^\w.\-]+/g, '_').slice(0, 80)
+  return name
+    .replace(/[^\w.\-]+/g, '_')
+    .replace(/[. ]+$/, '')
+    .slice(0, 80) || 'case'
 }
 
 function filenameFor(rec: MediaRecord, caseNumber: string | null) {
@@ -146,6 +149,7 @@ export async function exportCase(caseId: string) {
 
 export async function exportZip(records: MediaRecord[], nameBase: string) {
   const st = getState()
+  const folder = safe(nameBase)
   const zip = new ZipBuilder()
   const manifest: unknown[] = []
   let n = 0
@@ -154,9 +158,9 @@ export async function exportZip(records: MediaRecord[], nameBase: string) {
     if (!blob) continue
     const c = rec.caseId ? st.cases.find((x) => x.id === rec.caseId) : null
     const name = filenameFor(rec, st.settings.filenameWithCase ? c?.number ?? null : null)
-    await zip.add(`media/${name}`, blob)
+    await zip.add(`${folder}/media/${name}`, blob)
     manifest.push({
-      file: `media/${name}`,
+      file: `${folder}/media/${name}`,
       id: rec.id,
       capturedAt: new Date(rec.createdAt).toISOString(),
       case: c?.number ?? null,
@@ -173,23 +177,26 @@ export async function exportZip(records: MediaRecord[], nameBase: string) {
   if (!n) return toast('Nothing could be read', 'bad')
 
   if (st.settings.exportManifest) {
-    await zip.add('manifest.json', new Blob([JSON.stringify({ app: 'DutyLens', exportedAt: new Date().toISOString(), count: n, items: manifest }, null, 2)], { type: 'application/json' }))
+    await zip.add(`${folder}/manifest.json`, new Blob([JSON.stringify({ app: 'DutyLens', exportedAt: new Date().toISOString(), count: n, items: manifest }, null, 2)], { type: 'application/json' }))
     const rows = ['file,capturedAt,case,bytes,sha256']
     for (const m of manifest as { file: string; capturedAt: string; case: string | null; bytes: number; sha256?: string }[]) {
       rows.push([m.file, m.capturedAt, m.case ?? '', m.bytes, m.sha256 ?? ''].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
     }
-    await zip.add('manifest.csv', new Blob([rows.join('\n') as BlobPart], { type: 'text/csv' }))
+    await zip.add(`${folder}/manifest.csv`, new Blob([rows.join('\n') as BlobPart], { type: 'text/csv' }))
   }
   const readme = [
     'DutyLens export',
     `Created: ${new Date().toISOString()}`,
     `Items: ${n}`,
     '',
+    `Everything sits inside the folder "${folder}". Rename that folder freely; the`,
+    'manifests carry the real names.',
+    '',
     'Files are the stored originals (or the edited derivative where one exists).',
     'The manifest lists a SHA-256 checksum per file so an export can be verified later.',
     'An export counts as "pending confirmed" until you know it reached its destination — DutyLens cannot see the share sheet result.',
   ].join('\n')
-  await zip.add('README.txt', new Blob([readme], { type: 'text/plain' }))
+  await zip.add(`${folder}/README.txt`, new Blob([readme], { type: 'text/plain' }))
 
   const blob = zip.finish()
   const stamp = new Date().toISOString().slice(0, 10)
