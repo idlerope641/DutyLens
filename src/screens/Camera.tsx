@@ -57,10 +57,19 @@ export default function Camera() {
     // all; in in-app mode the preview waits for the Start preview tap. Either
     // way, arriving on this screen never asks for permission.
     if (system) return
-    // In-app mode owns the camera, so it starts itself; there is no prompt step
-    // to wait for beyond iOS's own.
-    setPreviewAsked(true)
-    void cam.start()
+    // Ask the browser first: only start silently when it will not prompt. A
+    // refused grant shows a button rather than a spinner that never resolves.
+    navigator.permissions
+      ?.query({ name: 'camera' as PermissionName })
+      .then((p) => {
+        if (p.state === 'denied') return setPreviewAsked(false)
+        setPreviewAsked(true)
+        void cam.start()
+      })
+      .catch(() => {
+        setPreviewAsked(true)
+        void cam.start()
+      })
     return () => cam.stop()
     // mode is in here so switching to photos re-negotiates at photo size
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -352,10 +361,10 @@ export default function Camera() {
             <h3>{previewAsked ? 'Starting the preview…' : 'Preview is off'}</h3>
             <p>
               {previewAsked
-                ? 'Allow the camera when iOS asks. The picture appears as soon as it does.'
+                ? 'Waiting for the camera. Allow it when iOS asks and the picture appears.'
                 : 'The in-app preview needs camera permission. Nothing is asked until you tap, and the iPhone camera mode above never asks at all.'}
             </p>
-            {previewAsked && <p className="dim tiny">Blocked it before? Settings › Safari › Camera.</p>}
+            {!previewAsked && <p className="dim tiny">Blocked earlier? Settings › Safari › Camera, or tap below.</p>}
             <button
               className="btn primary"
               onClick={() => {
