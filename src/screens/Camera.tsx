@@ -74,6 +74,26 @@ export default function Camera() {
   }, [system, previewAsked])
 
   useEffect(() => {
+    // Coming back with focus but no file means the camera was cancelled: leave
+    // the empty screen rather than stranding the person on a black frame.
+    let back = 0
+    const onFocus = () => {
+      window.clearTimeout(back)
+      back = window.setTimeout(() => {
+        if (!document.querySelector('.sheet')) setScreen('library')
+      }, 900)
+    }
+    const onCaptured = () => window.clearTimeout(back)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('dl-captured', onCaptured)
+    return () => {
+      window.clearTimeout(back)
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('dl-captured', onCaptured)
+    }
+  }, [])
+
+  useEffect(() => {
     void storageWarnLevel().then(setLevel)
   }, [save.status])
 
@@ -381,6 +401,7 @@ export default function Camera() {
         <div className="modes-pull-wrap">
           <button className="modes-pull" onClick={() => setSheet(true)} aria-label="Capture settings">
             <Icon name="chevron" />
+            Modes
           </button>
         </div>
         <div className="modes">
