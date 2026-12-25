@@ -170,8 +170,9 @@ export default function Cases() {
   )
 }
 
-export function CaseForm({ existing, onClose, onCreated, compact }: { existing?: CaseRecord; onClose: () => void; onCreated?: (c: CaseRecord) => void; compact?: boolean }) {
+export function CaseForm({ existing, onClose, onCreated, compact, onAssign }: { existing?: CaseRecord; onClose: () => void; onCreated?: (c: CaseRecord) => void; compact?: boolean; onAssign?: (id: string) => void }) {
   const settings = useStore((s) => s.settings)
+  const allCases = useStore((s) => s.cases)
   const [number, setNumber] = useState(
     existing?.number ??
       (settings.casePrefix ? `${settings.casePrefix}${String(settings.caseNext).padStart(4, '0')}` : ''),
@@ -213,6 +214,19 @@ export function CaseForm({ existing, onClose, onCreated, compact }: { existing?:
           </button>
         </div>
         <div className="stack">
+          {compact && allCases.filter((c) => !c.archived).length > 0 && (
+            <>
+              <p className="tiny dim">Move to an existing case</p>
+              <div className="chips">
+                {allCases.filter((c) => !c.archived).slice(0, 8).map((c) => (
+                  <button key={c.id} type="button" className="chip" onClick={() => onAssign?.(c.id)}>
+                    {c.number}
+                  </button>
+                ))}
+              </div>
+              <p className="tiny dim">…or make a new one</p>
+            </>
+          )}
           <label className="field">
             <span>Case number · required</span>
             <input

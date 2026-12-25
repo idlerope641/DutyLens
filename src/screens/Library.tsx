@@ -345,6 +345,12 @@ export default function Library() {
         <CaseForm
           compact
           onClose={() => setCreatingCase(false)}
+          onAssign={async (id) => {
+            await assignCase(sel, id)
+            setCreatingCase(false)
+            setSel([])
+            setSelecting(false)
+          }}
           onCreated={async (c) => {
             await assignCase(sel, c.id)
             setCreatingCase(false)
