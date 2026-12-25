@@ -82,7 +82,9 @@ export default function Settings() {
 
       <h2 className="section-title">Appearance</h2>
       <div className="card">
-        <Row label="Theme" hint="Auto follows the system." />
+        <Row label="Theme" hint="Auto follows the system.">
+          <div />
+        </Row>
         <div className="chips">
           {(['system', 'light', 'dark'] as const).map((t) => (
             <button key={t} className={`chip ${s.theme === t ? 'on' : ''}`} onClick={() => void updateSettings({ theme: t })}>
