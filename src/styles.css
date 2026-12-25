@@ -1728,3 +1728,17 @@ select.input {
 
 /* Swipe rows must never widen the page. */
 .stack, .swipe-row, .swipe-face { max-width: 100%; }
+
+.more-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 2px;
+  font-size: 13px;
+  color: var(--text-2);
+  border-top: 1px solid var(--stroke);
+  margin-top: 4px;
+}
+.more-row svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; transform: rotate(90deg); }

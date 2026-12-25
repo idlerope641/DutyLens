@@ -343,6 +343,7 @@ export default function Library() {
       {viewer && <Viewer id={viewer} onClose={() => setViewer(null)} />}
       {creatingCase && (
         <CaseForm
+          compact
           onClose={() => setCreatingCase(false)}
           onCreated={async (c) => {
             await assignCase(sel, c.id)

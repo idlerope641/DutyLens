@@ -160,7 +160,7 @@ export default function Cases() {
   )
 }
 
-export function CaseForm({ existing, onClose, onCreated }: { existing?: CaseRecord; onClose: () => void; onCreated?: (c: CaseRecord) => void }) {
+export function CaseForm({ existing, onClose, onCreated, compact }: { existing?: CaseRecord; onClose: () => void; onCreated?: (c: CaseRecord) => void; compact?: boolean }) {
   const settings = useStore((s) => s.settings)
   const [number, setNumber] = useState(existing?.number ?? '')
   const [title, setTitle] = useState(existing?.title ?? '')
@@ -170,6 +170,9 @@ export function CaseForm({ existing, onClose, onCreated }: { existing?: CaseReco
   const [notes, setNotes] = useState(existing?.notes ?? '')
   const [location, setLocation] = useState(existing?.location ?? '')
   const [date, setDate] = useState(existing?.incidentDate ?? '')
+  // Compact (used when filing selected photos): the number is the only thing
+  // asked for; the rest is one tap away.
+  const [more, setMore] = useState(!compact)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -201,6 +204,13 @@ export function CaseForm({ existing, onClose, onCreated }: { existing?: CaseReco
             <span>Case number · required</span>
             <input className="input mono" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="24-001234" autoFocus />
           </label>
+          {!more && (
+            <button type="button" className="more-row" onClick={() => setMore(true)}>
+              Add title, type, officer, location… <Icon name="chevron" />
+            </button>
+          )}
+          {more && (
+          <>
           <label className="field">
             <span>Incident title</span>
             <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional" />
@@ -236,6 +246,8 @@ export function CaseForm({ existing, onClose, onCreated }: { existing?: CaseReco
             <span>Notes</span>
             <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional free text" />
           </label>
+          </>
+          )}
           <button className="btn primary wide" type="submit">
             {existing ? 'Save changes' : 'Create case'}
           </button>
