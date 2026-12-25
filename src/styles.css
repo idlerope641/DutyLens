@@ -1628,9 +1628,15 @@ select.input {
   position: absolute;
   top: 4px;
   right: 70px;
+  display: grid;
+  place-items: center;
+  min-width: 66px;
+  min-height: 32px;
   padding: 7px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   font-size: 13px;
   color: var(--text);
 }
+
+.lib-select svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }

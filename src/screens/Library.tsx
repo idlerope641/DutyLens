@@ -110,8 +110,14 @@ export default function Library() {
   return (
     <div className="screen">
       <header className="lib-head">
-        {sel.length === 0 && list.length > 0 && (
-          <button className="lib-select" onClick={() => setSel([list[0].id])}>Select</button>
+        {(sel.length > 0 || list.length > 0) && (
+          <button
+            className="lib-select"
+            onClick={() => setSel(sel.length ? [] : [list[0].id])}
+            aria-label={sel.length ? 'Exit selection' : 'Select photos'}
+          >
+            {sel.length ? <Icon name="close" /> : 'Select'}
+          </button>
         )}
         <h1 className="lib-title">Duty Photos</h1>
         <p className="lib-date">{fmtLongDate(activeMs || Date.now())}</p>
@@ -176,9 +182,6 @@ export default function Library() {
               <Icon name="trash" />
             </button>
           )}
-          <button className="btn ghost tiny" onClick={() => setSel([])}>
-            <Icon name="close" />
-          </button>
         </div>
       )}
 
