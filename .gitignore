@@ -25,3 +25,4 @@ investigation.cany/
 
 # screenshots from `npm run shot`
 /shots/
+.env*

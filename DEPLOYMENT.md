@@ -4,7 +4,7 @@ Two targets serve the **same path**, `/DutyLens/`:
 
 | Target | URL | Role |
 | --- | --- | --- |
-| Vercel | project domain + `/DutyLens/` | production |
+| Vercel | https://duty-lens.vercel.app/DutyLens/ | production project |
 | GitHub Pages | https://idlerope641.github.io/DutyLens/ | backup, live now |
 
 ## Why the path matters
@@ -34,6 +34,7 @@ than redirecting — the app still runs at the canonical `/DutyLens/` path.
 - Nothing depends on an env var, so the build cannot drift from the config.
 - Automatic production deploys on every push to `main`.
 
+Project: `duty-lens` (org `my-10-21`). Deploy with `npx vercel@latest --prod`.
 First-time setup, once logged in:
 ```
 npx vercel@latest login                       # device code, approve in the browser
@@ -75,6 +76,13 @@ node scripts/push-api.mjs      # pushes without a shell `git push`
 Picked up on the next launch. The prompt waits until no save or export is in
 flight. **Never rotate the production URL** without everyone exporting a backup
 first.
+
+## Camera
+The phone's own camera is the only camera. The picker is clicked inside the
+tab-bar gesture (a file input only survives inside the gesture that opened it),
+so opening DutyLens lands on the camera screen and one tap opens the iOS camera
+— no preview, no permission prompt. `src/lib/capture.ts` holds the opener; the
+inputs live in `App.tsx`.
 
 ## Login limitation on this machine
 `vercel login` prints a device code but its poll dies when the work shell exits,
