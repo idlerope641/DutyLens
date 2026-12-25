@@ -540,15 +540,8 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
 
       <div className="ctl-grid">
         {([
-          ['flash', 'Flash', 'bolt'],
-          ['live', 'Live', 'live'],
           ['aspect', 'Aspect', 'crop'],
           ['timer', 'Timer', 'timer'],
-          ['exposure', 'Exposure', 'plusminus'],
-          ['styles', 'Styles', 'dots'],
-          ['depth', 'Depth', 'aperture'],
-          ['night', 'Night mode', 'moon'],
-          ['format', 'Format', 'grid'],
         ] as const).map(([id, label, icon]) => {
           const ours = id === 'aspect' || id === 'timer'
           const value =
@@ -580,7 +573,7 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         })}
       </div>
       <p className="tiny" style={{ opacity: 0.5, margin: '4px 0 14px' }}>
-        Aspect and Timer are honoured here; the rest live in the phone's viewfinder.
+        Both are honoured. Flash, Live, Exposure and the rest are set in the phone's own viewfinder.
       </p>
 
       <h4>Active case</h4>
@@ -594,18 +587,6 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
           </button>
         ))}
       </div>
-
-      <h4>Capture method</h4>
-      <div className="chips">
-        {(['integrated', 'system'] as const).map((m) => (
-          <button key={m} className={`chip ${settings.captureMethod === m ? 'on' : ''}`} onClick={() => void updateSettings({ captureMethod: m })}>
-            {m === 'integrated' ? 'DutyLens camera' : 'iPhone camera'}
-          </button>
-        ))}
-      </div>
-      <p className="tiny" style={{ opacity: 0.55, marginTop: 6 }}>
-        iPhone camera opens the phone's own capture screen and keeps the full-size still: no browser camera stream and no permission prompt. DutyLens camera shows a live preview inside the app, but each photo is a video frame, and it needs camera permission.
-      </p>
 
       {mode !== 'photo' && (
         <>
