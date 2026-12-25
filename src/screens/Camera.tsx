@@ -32,6 +32,7 @@ export default function Camera() {
   const chunksRef = useRef<Blob[]>([])
   const startedRef = useRef(0)
   const timerRef = useRef<number>()
+  const sheetTimer = useRef<number>()
   const photoInput = useRef<HTMLInputElement>(null)
   const clipInput = useRef<HTMLInputElement>(null)
   const system = settings.captureMethod === 'system'
@@ -85,6 +86,13 @@ export default function Camera() {
       if (busy) return
       if (mode === 'video' || mode === 'slo' || mode === 'time') clipInput.current?.click()
       else photoInput.current?.click()
+      // Home Screen copies on some iOS versions swallow the file picker. If the
+      // sheet has not opened shortly after the tap, use the in-app camera.
+      window.clearTimeout(sheetTimer.current)
+      sheetTimer.current = window.setTimeout(() => {
+        setPreviewAsked(true)
+        void cam.start()
+      }, 1400)
       return
     }
     const video = cam.videoRef.current
@@ -187,6 +195,7 @@ export default function Camera() {
           capture="environment"
           style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999, top: 0 }}
           onChange={(e) => {
+            window.clearTimeout(sheetTimer.current)
             const f = e.target.files?.[0]
             e.target.value = ''
             if (f) void fromSheet(f, 'photo')
@@ -199,6 +208,7 @@ export default function Camera() {
           capture="environment"
           style={{ position: 'absolute', width: 1, height: 1, opacity: 0, left: -9999, top: 0 }}
           onChange={(e) => {
+            window.clearTimeout(sheetTimer.current)
             const f = e.target.files?.[0]
             e.target.value = ''
             if (f) void fromSheet(f, 'video')
