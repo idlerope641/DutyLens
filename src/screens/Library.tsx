@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useStore, setScreen, getState, mediaUrl, trash, assignCase, setSel, type State } from '../lib/store'
+import { useStore, setScreen, getState, mediaUrl, trash, assignCase, setSel, createCase, toggleFavorite, type State } from '../lib/store'
 import { fmtDay, fmtTime, fmtDateTime, fmtLongDate, humanBytes } from '../lib/media'
 import { openCapture } from '../lib/capture'
 import Icon from '../components/Icon'
@@ -39,6 +39,8 @@ export default function Library() {
   const [caseFilter] = useState<string | null>(null)
   const [viewer, setViewer] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
+  const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [newCase, setNewCase] = useState('')
   const [trashItems, setTrashItems] = useState<MediaRecord[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -185,7 +187,8 @@ export default function Library() {
                   onClick={() => (sel.length ? toggle(m.id) : setViewer(m.id))}
                   onContextMenu={(e) => {
                     e.preventDefault()
-                    toggle(m.id)
+                    if (sel.length) toggle(m.id)
+                    else setMenuFor(m.id)
                   }}
                   aria-label={`Open item from ${fmtTime(m.createdAt)}`}
                 >
@@ -206,6 +209,86 @@ export default function Library() {
         ))
       )}
 
+
+      {menuFor && (
+        <div className="sheet" role="dialog" aria-label="Photo actions">
+          <div className="row" style={{ marginBottom: 10 }}>
+            <strong style={{ fontSize: 15 }}>Photo</strong>
+            <span className="grow" />
+            <button className="icon-btn" style={{ background: 'rgba(255,255,255,.14)', width: 34, height: 34 }} onClick={() => setMenuFor(null)} aria-label="Close">
+              <Icon name="close" />
+            </button>
+          </div>
+
+          <h4>Add to a case</h4>
+          <div className="chips">
+            <button
+              className="chip"
+              onClick={async () => {
+                await assignCase([menuFor], null)
+                setMenuFor(null)
+              }}
+            >
+              Unassigned
+            </button>
+            {cases.filter((c) => !c.archived).map((c) => (
+              <button
+                key={c.id}
+                className="chip"
+                onClick={async () => {
+                  await assignCase([menuFor], c.id)
+                  setMenuFor(null)
+                }}
+              >
+                {c.number}
+              </button>
+            ))}
+          </div>
+
+          <div className="row" style={{ marginTop: 10, gap: 6 }}>
+            <input
+              className="grow"
+              placeholder="New case number"
+              value={newCase}
+              onChange={(e) => setNewCase(e.target.value)}
+              style={{ padding: '9px 11px', borderRadius: 10, background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.14)' }}
+            />
+            <button
+              className="btn tiny"
+              disabled={!newCase.trim()}
+              onClick={async () => {
+                const made = await createCase(newCase.trim())
+                if (made) await assignCase([menuFor], made.id)
+                setNewCase('')
+                setMenuFor(null)
+              }}
+            >
+              Create
+            </button>
+          </div>
+
+          <div className="row" style={{ marginTop: 14, gap: 8 }}>
+            <button
+              className="btn ghost tiny"
+              onClick={async () => {
+                await toggleFavorite(menuFor)
+                setMenuFor(null)
+              }}
+            >
+              Favourite
+            </button>
+            <button
+              className="btn ghost tiny"
+              onClick={async () => {
+                await trash([menuFor])
+                setMenuFor(null)
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      )}
       {viewer && <Viewer id={viewer} onClose={() => setViewer(null)} />}
       {picking && (
         <CasePicker
