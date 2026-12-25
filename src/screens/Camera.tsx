@@ -55,7 +55,11 @@ export default function Camera() {
     // Nothing opens the camera by itself. In sheet mode no stream exists at
     // all; in in-app mode the preview waits for the Start preview tap. Either
     // way, arriving on this screen never asks for permission.
-    if (system) return
+    if (system) {
+      setPreviewAsked(false)
+      cam.stop()
+      return
+    }
     if (previewAsked) void cam.start()
     return () => cam.stop()
     // mode is in here so switching to photos re-negotiates at photo size
@@ -78,17 +82,6 @@ export default function Camera() {
   useEffect(() => {
     void storageWarnLevel().then(setLevel)
   }, [save.status])
-
-  useEffect(() => {
-    const onVis = () => {
-      if (!previewAsked) return
-      if (document.hidden) cam.stop()
-      else void cam.start()
-    }
-    document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   useEffect(() => {
     if (!recording) return
@@ -233,7 +226,7 @@ export default function Camera() {
   }
 
   const zoomRangeVals = zoomRange(cam.track)
-  const stopped = !!cam.error
+  const stopped = !system && !!cam.error
 
   return (
     <div className="cam">
@@ -463,7 +456,7 @@ export default function Camera() {
             </button>
           )}
 
-          <button className={`shutter ${recording ? 'rec' : ''}`} onClick={onShutter} disabled={busy || !!cam.error} aria-label={recording ? 'Stop recording' : mode === 'photo' ? 'Take photo' : 'Start recording'}>
+          <button className={`shutter ${recording ? 'rec' : ''}`} onClick={onShutter} disabled={busy || (!system && !!cam.error)} aria-label={recording ? 'Stop recording' : mode === 'photo' ? 'Take photo' : 'Start recording'}>
             <span className="dot" />
           </button>
 
