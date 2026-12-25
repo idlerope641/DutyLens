@@ -63,6 +63,16 @@ body,
   margin: 0;
 }
 
+/* A standalone window can report the portrait height while lying on its side,
+   which leaves the bar floating above the bottom edge. dvh is the real height. */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
+
 body {
   background: var(--bg);
   color: var(--text);

@@ -51,7 +51,7 @@ export default function Library() {
       const all = await idb.all<MediaRecord>('media')
       setTrashItems(all.filter((m) => m.deletedAt))
     })
-  }, [media.length, filter])
+  }, [media, filter])
 
   const caseOf = (id: string | null) => (id ? cases.find((c) => c.id === id) : null)
 
