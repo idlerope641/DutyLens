@@ -104,6 +104,14 @@ export interface Settings {
   level: boolean
   aspect: 'original' | '4:3' | '16:9' | '1:1'
   /** A look applied to the saved file. */
+  /** Prefix for generated case numbers, e.g. "25-". */
+  casePrefix: string
+  /** Next number to hand out for that prefix. */
+  caseNext: number
+  /** Burn date, time, case and place into the photo. */
+  stamp: boolean
+  /** Record coordinates with each capture. */
+  gps: boolean
   look: 'none' | 'vivid' | 'mono' | 'warm'
   /** Shoot by itself every N seconds while the preview is up. */
   autoEvery: 0 | 5 | 10
@@ -139,6 +147,10 @@ export const DEFAULT_SETTINGS: Settings = {
   grid: true,
   level: true,
   aspect: 'original',
+  casePrefix: '',
+  caseNext: 1,
+  stamp: false,
+  gps: false,
   look: 'none',
   autoEvery: 0,
   format: 'jpeg',

@@ -134,6 +134,21 @@ export default function Settings() {
 
       <h2 className="section-title">Cases and export</h2>
       <div className="card stack">
+        <label className="field">
+          <span>Case number prefix</span>
+          <input
+            className="input mono"
+            value={s.casePrefix}
+            onChange={(e) => void updateSettings({ casePrefix: e.target.value })}
+            placeholder="25-"
+          />
+        </label>
+        <div className="row">
+          <span className="small muted grow">Next number: {s.casePrefix}{String(s.caseNext).padStart(4, '0')}</span>
+          <button className="btn ghost small" onClick={() => void updateSettings({ caseNext: s.caseNext + 1 })}>
+            Skip one
+          </button>
+        </div>
         <Row label="Case numbers in filenames" hint="Exports are named by case number and time.">
           <Switch on={s.filenameWithCase} onChange={(v) => void updateSettings({ filenameWithCase: v })} />
         </Row>

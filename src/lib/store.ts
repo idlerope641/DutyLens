@@ -753,6 +753,14 @@ export async function addImportedFiles(files: File[], caseId: string | null) {
 export async function createCase(number: string, extra: Partial<CaseRecord> = {}): Promise<CaseRecord | null> {
   const trimmed = number.trim()
   if (!trimmed) return null
+  // A number that follows the configured prefix uses up the counter.
+  const prefix = state.settings.casePrefix.trim()
+  if (prefix && trimmed.startsWith(prefix)) {
+    const n = Number(trimmed.slice(prefix.length).replace(/\D/g, ''))
+    if (Number.isFinite(n) && n >= state.settings.caseNext) {
+      await updateSettings({ caseNext: n + 1 })
+    }
+  }
   const exists = state.cases.find((c) => c.number.toLowerCase() === trimmed.toLowerCase())
   if (exists) {
     toast('That case number already exists')

@@ -162,7 +162,10 @@ export default function Cases() {
 
 export function CaseForm({ existing, onClose, onCreated, compact }: { existing?: CaseRecord; onClose: () => void; onCreated?: (c: CaseRecord) => void; compact?: boolean }) {
   const settings = useStore((s) => s.settings)
-  const [number, setNumber] = useState(existing?.number ?? '')
+  const [number, setNumber] = useState(
+    existing?.number ??
+      (settings.casePrefix ? `${settings.casePrefix}${String(settings.caseNext).padStart(4, '0')}` : ''),
+  )
   const [title, setTitle] = useState(existing?.title ?? '')
   const [type, setType] = useState(existing?.incidentType ?? settings.defaultIncidentType)
   const [officer, setOfficer] = useState(existing?.officer ?? settings.officer)
