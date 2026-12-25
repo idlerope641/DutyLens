@@ -39,7 +39,20 @@ export default function Camera() {
   const chunksRef = useRef<Blob[]>([])
   const startedRef = useRef(0)
   const timerRef = useRef<number>()
-  const system = settings.captureMethod === 'system'
+  // Sheet until the camera is actually granted, then the in-app one. That keeps
+  // the prompt off the launch path: it is asked once, quietly, after a shot.
+  const [previewAllowed, setPreviewAllowed] = useState(false)
+  useEffect(() => {
+    navigator.permissions
+      ?.query({ name: 'camera' as PermissionName })
+      .then((p) => {
+        setPreviewAllowed(p.state === 'granted')
+        p.onchange = () => setPreviewAllowed(p.state === 'granted')
+      })
+      .catch(() => undefined)
+  }, [])
+
+  const system = settings.captureMethod === 'system' || !previewAllowed
 
   // Stills are grabbed straight off the stream, so a photo uses the largest
   // frame the phone will give, not the (much smaller) video size.
@@ -73,7 +86,7 @@ export default function Camera() {
     return () => cam.stop()
     // mode is in here so switching to photos re-negotiates at photo size
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.captureMethod, mode])
+  }, [settings.captureMethod, mode, previewAllowed])
 
   useEffect(() => {
     // Stop holding the camera when the page is hidden, and only bring it back
@@ -116,6 +129,23 @@ export default function Camera() {
     return () => window.clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [system, cam.stream, settings.autoEvery, recording])
+
+  useEffect(() => {
+    // The shot is already stored by the time this fires; asking now is not in
+    // the way. A refusal just leaves the sheet in charge.
+    if (previewAllowed) return
+    const warm = async () => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: true })
+        s.getTracks().forEach((t) => t.stop())
+        setPreviewAllowed(true)
+      } catch {
+        /* they can decline; the sheet still works */
+      }
+    }
+    window.addEventListener('dl-captured', warm)
+    return () => window.removeEventListener('dl-captured', warm)
+  }, [previewAllowed])
 
   useEffect(() => {
     void storageWarnLevel().then(setLevel)
