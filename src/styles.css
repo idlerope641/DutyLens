@@ -388,6 +388,8 @@ p {
   min-height: 44px;
   padding: 0 16px;
   border-radius: 13px;
+  bottom: calc(var(--safe-b) + 96px);
+  top: auto;
   font-size: 15px;
   font-weight: 600;
   background: var(--panel-solid);

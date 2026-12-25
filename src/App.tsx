@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { init, saveCapture, useStore, setScreen, toast, lock, unlock, enableEncryption } from './lib/store'
+import { init, saveCapture, useStore, setScreen, toast, lock, unlock, enableEncryption, resetSave } from './lib/store'
 import { openCapture, registerCapture } from './lib/capture'
 import Library from './screens/Library'
 import Camera from './screens/Camera'
@@ -89,6 +89,13 @@ export default function App() {
   useEffect(() => {
     void init()
   }, [])
+
+  // The banner is an acknowledgement, not a state: clear it on its own.
+  useEffect(() => {
+    if (save.status !== 'saved' && save.status !== 'failed') return
+    const t = window.setTimeout(() => resetSave(), 2600)
+    return () => window.clearTimeout(t)
+  }, [save.status])
 
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -229,7 +236,7 @@ export default function App() {
       )}
 
       {(save.status === 'saved' || save.status === 'failed') && screen !== 'camera' && (
-        <div className={`save-banner ${save.status === 'failed' ? 'bad' : 'ok'}`} style={{ right: 16, left: 'auto', transform: 'none' }}>
+        <div className={`save-banner ${save.status === 'failed' ? 'bad' : 'ok'}`}>
           <Icon name={save.status === 'saved' ? 'check' : 'warn'} />
           {save.status === 'saved' ? 'Saved and verified' : `Save failed: ${save.message}`}
         </div>
