@@ -61,44 +61,8 @@ export default function Settings() {
       <h2 className="section-title">Capture</h2>
       <div className="stack">
         <div className="card stack">
-          <Row label="Default capture method" hint="DutyLens camera stays in-app. iPhone camera opens the system sheet.">
-            <div className="chips">
-              <button className={`chip ${s.captureMethod === 'integrated' ? 'on' : ''}`} onClick={() => void updateSettings({ captureMethod: 'integrated' })}>DutyLens</button>
-              <button className={`chip ${s.captureMethod === 'system' ? 'on' : ''}`} onClick={() => void updateSettings({ captureMethod: 'system' })}>iPhone camera</button>
-            </div>
-          </Row>
-          <Row label="Grid" hint="Thirds guide on the viewfinder.">
-            <Switch on={s.grid} onChange={(v) => void updateSettings({ grid: v })} />
-          </Row>
-          <Row label="Level" hint="Centre line for straight shots.">
-            <Switch on={s.level} onChange={(v) => void updateSettings({ level: v })} />
-          </Row>
-          <Row label="Mirror front camera" hint="Preview only; the saved photo is flipped the same way.">
-            <Switch on={s.mirrorFront} onChange={(v) => void updateSettings({ mirrorFront: v })} />
-          </Row>
-          <Row label="Self timer">
-            <div className="chips">
-              {([0, 3, 10] as const).map((t) => (
-                <button key={t} className={`chip ${s.selfTimer === t ? 'on' : ''}`} onClick={() => void updateSettings({ selfTimer: t })}>{t ? `${t}s` : 'Off'}</button>
-              ))}
-            </div>
-          </Row>
-          <Row label="Burst" hint="Five rapid frames per shutter press.">
-            <Switch on={s.burst} onChange={(v) => void updateSettings({ burst: v })} />
-          </Row>
-          <Row label="Aspect ratio">
-            <div className="chips">
-              {(['4:3', '16:9', '1:1'] as const).map((a) => (
-                <button key={a} className={`chip ${s.aspect === a ? 'on' : ''}`} onClick={() => void updateSettings({ aspect: a })}>{a}</button>
-              ))}
-            </div>
-          </Row>
-          <Row label="JPEG quality" hint="Applies to the in-app preview only; the iPhone camera always stores its own file untouched.">
-            <div className="chips">
-              {([['0.8', 'Good'], ['0.94', 'Best'], ['1', 'Maximum']] as const).map(([v, label]) => (
-                <button key={v} className={`chip ${s.quality === Number(v) ? 'on' : ''}`} onClick={() => void updateSettings({ quality: Number(v) })}>{label}</button>
-              ))}
-            </div>
+          <Row label="Camera" hint="Photos and videos use the iPhone system camera and are saved to DutyLens.">
+            <span>iPhone camera</span>
           </Row>
         </div>
       </div>
