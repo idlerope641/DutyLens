@@ -583,6 +583,23 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
         Applied when the shot is saved. Flash, Live, Exposure, Depth and Night are the phone's own, set in its viewfinder.
       </p>
 
+      <h4>Camera</h4>
+      <div className="chips">
+        {(['integrated', 'system'] as const).map((m) => (
+          <button
+            key={m}
+            className={`chip ${settings.captureMethod === m ? 'on' : ''}`}
+            onClick={() => void updateSettings({ captureMethod: m })}
+          >
+            {m === 'integrated' ? 'In the app' : 'Phone camera'}
+          </button>
+        ))}
+      </div>
+      <p className="tiny" style={{ opacity: 0.55, margin: '6px 0 12px' }}>
+        The app keeps shots out of Photos. The phone camera is the system one: stock
+        quality, but each shot is also saved to your Camera Roll.
+      </p>
+
       <h4>Active case</h4>
       <div className="chips">
         <button className={`chip ${!activeCaseId ? 'on' : ''}`} onClick={() => setActiveCase(null)}>

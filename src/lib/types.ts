@@ -133,7 +133,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   // The sheet is the default: it hands off to the iPhone's own camera, keeps the
   // full-resolution still and never opens a browser camera stream.
-  captureMethod: 'system',
+  captureMethod: 'integrated',
   grid: true,
   level: true,
   aspect: 'original',

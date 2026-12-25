@@ -365,6 +365,22 @@ export default function Library() {
 
 function CasePicker({ onClose, onPick }: { onClose: () => void; onPick: (id: string | null) => void }) {
   const cases = useStore((s: State) => s.cases)
+  const [number, setNumber] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function make() {
+    const value = number.trim()
+    if (!value || busy) return
+    setBusy(true)
+    try {
+      const made = await createCase(value)
+      if (made) onPick(made.id)
+      else setBusy(false)
+    } catch {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="modal-wrap" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -375,6 +391,20 @@ function CasePicker({ onClose, onPick }: { onClose: () => void; onPick: (id: str
           </button>
         </div>
         <div className="stack">
+          <div className="row" style={{ gap: 6 }}>
+            <input
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void make()
+              }}
+              placeholder="New case number"
+              style={{ flex: 1, padding: '10px 12px', borderRadius: 10, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.14)' }}
+            />
+            <button className="btn small" disabled={!number.trim() || busy} onClick={() => void make()}>
+              Create
+            </button>
+          </div>
           <button className="list-btn" onClick={() => onPick(null)}>
             <Icon name="folder" /> <span>Unassigned</span>
           </button>
