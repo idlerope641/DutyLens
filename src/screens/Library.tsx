@@ -33,6 +33,9 @@ export default function Library() {
   const cases = useStore((s: State) => s.cases)
   const sel = useStore((s: State) => s.sel)
   const screen = useStore((s: State) => s.screen)
+  const health = useStore((s: State) => s.health)
+  const activeCaseId = useStore((s: State) => s.activeCaseId)
+  const activeCase = activeCaseId ? cases.find((c) => c.id === activeCaseId) : null
 
   const [query, setQuery] = useState('')
   const [sort] = useState<'new' | 'old'>('new')
@@ -224,7 +227,7 @@ export default function Library() {
 
       {groups.length === 0 ? (
         <div className="empty-grid">
-          {Array.from({ length: 9 }, (_, i) => (
+          {Array.from({ length: 3 }, (_, i) => (
             <button
               key={i}
               className="tile empty-tile"
@@ -239,7 +242,11 @@ export default function Library() {
             </button>
           ))}
           <p className="empty-note">
-            {filter === 'trash' ? 'Deleted photos and videos will show here.' : 'Nothing captured yet. Tap a square to open the camera.'}
+            {filter === 'trash'
+              ? 'Deleted photos and videos will show here.'
+              : filter === 'favorites'
+                ? 'Favourite an item to keep it here.'
+                : 'Nothing here yet. Tap the first square to open the camera.'}
           </p>
         </div>
       ) : (
@@ -378,6 +385,24 @@ export default function Library() {
           }}
         />
       )}
+      {!selecting && filter !== 'trash' && (
+        <div className="status-panel">
+          <div className="row">
+            <span className="small dim grow">
+              {activeCase ? `Active case ${activeCase.number}` : 'No active case'}
+              {' · '}
+              {media.filter((m) => !m.exportedAt).length} not exported
+            </span>
+            {activeCase && (
+              <button className="btn ghost tiny" onClick={() => setScreen('cases')}>Open</button>
+            )}
+          </div>
+          <p className="tiny dim">
+            {health.quota ? `${humanBytes(health.usage)} used of about ${humanBytes(health.quota)}` : `${humanBytes(media.reduce((n, m) => n + m.bytes, 0))} in this library`}
+          </p>
+        </div>
+      )}
+
       {screen === 'library' && trashItems.length > 0 && filter === 'trash' && (
         <div style={{ marginTop: 18 }}>
           <button className="btn wide danger" onClick={async () => {

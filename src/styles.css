@@ -1781,3 +1781,12 @@ select.input {
   .lib-date { font-size: 15px; }
   .dock { padding-bottom: calc(var(--safe-b) + 4px); }
 }
+
+/* Facts worth a glance where the grid ends. */
+.status-panel {
+  margin-top: 22px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--stroke);
+}
+.status-panel .row { gap: 10px; align-items: center; }
+.status-panel p { margin: 4px 0 0; }
