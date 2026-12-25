@@ -31,11 +31,17 @@ export default function Camera() {
   const chunksRef = useRef<Blob[]>([])
   const startedRef = useRef(0)
   const timerRef = useRef<number>()
+  const photoInput = useRef<HTMLInputElement>(null)
+  const clipInput = useRef<HTMLInputElement>(null)
+  const system = settings.captureMethod === 'system'
 
   const res = settings.videoResolution === '2160' ? { width: 3840, height: 2160 } : settings.videoResolution === '1080' ? { width: 1920, height: 1080 } : { width: 1280, height: 720 }
   const cam = useCamera({ resolution: res, fps: settings.videoFps, audio: mode !== 'photo' })
 
   useEffect(() => {
+    // The system sheet needs no stream at all, so the camera — and its
+    // permission prompt — is only asked for when the in-app view is chosen.
+    if (!system) return
     void cam.start()
     return () => cam.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,6 +53,7 @@ export default function Camera() {
 
   useEffect(() => {
     const onVis = () => {
+      if (!system) return
       if (document.hidden) cam.stop()
       else void cam.start()
     }
@@ -73,6 +80,12 @@ export default function Camera() {
   }, [lastThumb?.id])
 
   const shoot = useCallback(async () => {
+    if (system) {
+      if (busy) return
+      if (mode === 'video' || mode === 'slo' || mode === 'time') clipInput.current?.click()
+      else photoInput.current?.click()
+      return
+    }
     const video = cam.videoRef.current
     if (!video || busy) return
     if (level === 'block') {
@@ -108,6 +121,15 @@ export default function Camera() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, settings, level, cam.facing, cam.videoRef])
+
+  async function fromSheet(file: File, kind: 'photo' | 'video') {
+    try {
+      await saveCapture({ blob: file, kind, source: 'system', originalName: file.name })
+      toast('Saved to your library')
+    } catch {
+      toast('Could not save that', 'bad')
+    }
+  }
 
   function startRecording() {
     const stream = cam.stream
@@ -155,7 +177,32 @@ export default function Camera() {
   return (
     <div className="cam">
       <div className={`viewfinder ${cam.facing === 'user' && settings.mirrorFront ? 'mirror' : ''}`}>
-        <video ref={cam.videoRef} playsInline muted autoPlay />
+        <video ref={cam.videoRef} playsInline muted autoPlay hidden={system} />
+
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) void fromSheet(f, 'photo')
+          }}
+        />
+        <input
+          ref={clipInput}
+          type="file"
+          accept="video/*"
+          capture="environment"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) void fromSheet(f, 'video')
+          }}
+        />
         {settings.grid && (
           <div className="grid-overlay">
             <i style={{ left: '33.33%', top: 0, bottom: 0, width: 1 }} />
@@ -190,6 +237,22 @@ export default function Camera() {
           <span className="glass-pill" style={{ position: 'absolute', top: 'calc(var(--safe-t) + 62px)', left: '50%', transform: 'translateX(-50%)', zIndex: 5, background: 'rgba(200,40,36,.85)', borderColor: 'transparent' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fff' }} className="spin" /> {fmtDur(elapsed)}
           </span>
+        )}
+        {system && (
+          <p
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 14,
+              textAlign: 'center',
+              fontSize: 12,
+              color: 'rgba(255,255,255,.62)',
+              zIndex: 2,
+            }}
+          >
+            The shutter opens the iPhone camera
+          </p>
         )}
       </div>
 
