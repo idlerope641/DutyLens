@@ -4,8 +4,12 @@ Two targets serve the **same path**, `/DutyLens/`:
 
 | Target | URL | Role |
 | --- | --- | --- |
-| Vercel | https://duty-lens.vercel.app/DutyLens/ | production project |
-| GitHub Pages | https://idlerope641.github.io/DutyLens/ | backup, live now |
+| GitHub Pages | https://idlerope641.github.io/DutyLens/ | **production of record** — the origin installed libraries live on |
+| Vercel | https://duty-lens.vercel.app/DutyLens/ | standby, deployed and current, empty library |
+
+Installed media cannot follow a hostname, so the origin that already holds a
+library is the one people are on. Pages is that origin; it is not a backup.
+Swapping production to Vercel means exporting from every device first.
 
 ## Why the path matters
 Installed media lives in OPFS and IndexedDB, and browsers scope both to the
