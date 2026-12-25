@@ -91,7 +91,7 @@ export default function Cases() {
       ) : (
         <div className="stack">
           {list.map((c) => (
-            <div className="swipe-row" key={c.id}>
+            <div className={`swipe-row${swiped?.id === c.id ? ' open' : ''}`} key={c.id}>
               <button
                 className="swipe-del"
                 onClick={async () => {

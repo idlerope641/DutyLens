@@ -1716,6 +1716,7 @@ select.input {
   color: #fff;
   background: #c8342f;
 }
+.swipe-row:not(.open) .swipe-del { opacity: 0; }
 .swipe-del svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 2; }
 .swipe-face {
   position: relative;
