@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useStore, updateSettings, verifyAll, grantPersistent, refreshHealthPublic, toast, wipeEverything, type Health as Health_ } from '../lib/store'
+import { useStore, updateSettings, verifyAll, grantPersistent, refreshHealthPublic, toast, wipeEverything, setScreen, type Health as Health_ } from '../lib/store'
 import { humanBytes, fmtDateTime } from '../lib/media'
 import Icon from '../components/Icon'
 import type { AuditEvent, MediaRecord } from '../lib/types'
@@ -43,6 +43,9 @@ export default function Settings() {
           <h1 className="name" style={{ fontSize: 27 }}>Settings</h1>
           <p className="small muted">Version {VERSION} · local only</p>
         </div>
+        <button className="icon-btn" onClick={() => setScreen('library')} aria-label="Close settings">
+          <Icon name="close" />
+        </button>
       </header>
 
       <div className={`card stack`} style={{ borderColor: tone === 'bad' ? 'var(--bad)' : tone === 'warn' ? 'var(--warn)' : undefined }}>
