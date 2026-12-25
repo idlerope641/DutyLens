@@ -837,6 +837,7 @@ select.input {
 }
 
 .shutter {
+  margin-bottom: 16px;
   width: 72px;
   height: 72px;
   border-radius: 50%;
@@ -872,9 +873,9 @@ select.input {
 }
 
 .thumb-btn {
-  width: 50px;
-  height: 50px;
-  border-radius: 4px;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
   border: 1.5px solid rgba(255, 255, 255, 0.8);
   overflow: hidden;
   justify-self: start;
@@ -885,8 +886,8 @@ select.input {
 }
 
 .flip-btn {
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   justify-self: end;
   display: grid;
@@ -1567,3 +1568,7 @@ select.input {
 .shutter-row {
   align-items: center;
 }
+
+/* The six-dot button is a menu, so it reads as one even empty. */
+.flip-btn:has(svg) { border: 1px solid rgba(255, 255, 255, 0.1); }
+.thumb-btn svg { width: 18px; height: 18px; fill: none; stroke: rgba(255, 255, 255, 0.75); }
