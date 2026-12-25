@@ -38,7 +38,11 @@ export default function Camera() {
   const sheetTimer = useRef<number>()
   const photoInput = useRef<HTMLInputElement>(null)
   const clipInput = useRef<HTMLInputElement>(null)
-  const system = settings.captureMethod === 'system'
+  // The file-picker sheet is refused inside an installed Home Screen app on
+  // this iOS, so the phone's camera only wins in a Safari tab. Installed, take
+  // the preview directly: one prompt, then the shutter works.
+  const standalone = (window.navigator as { standalone?: boolean }).standalone === true
+  const system = settings.captureMethod === 'system' && !standalone
 
   const res = settings.videoResolution === '2160' ? { width: 3840, height: 2160 } : settings.videoResolution === '1080' ? { width: 1920, height: 1080 } : { width: 1280, height: 720 }
   const cam = useCamera({ resolution: res, fps: settings.videoFps, audio: mode !== 'photo' })
@@ -47,7 +51,7 @@ export default function Camera() {
     // Nothing opens the camera by itself. In sheet mode the phone is asked at
     // the shutter; in in-app mode the preview waits for a tap. Either way no
     // permission prompt appears just from arriving on this screen.
-    if (previewAsked) void cam.start()
+    if (!system || previewAsked) void cam.start()
     return () => cam.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.captureMethod])
