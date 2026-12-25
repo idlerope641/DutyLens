@@ -36,7 +36,7 @@ export default function Library() {
 
   const [query, setQuery] = useState('')
   const [sort] = useState<'new' | 'old'>('new')
-  const [filter] = useState<'all' | 'favorites' | 'unassigned' | 'trash' | 'case'>('all')
+  const [filter, setFilter] = useState<'all' | 'favorites' | 'unassigned' | 'trash' | 'case'>('all')
   const [caseFilter] = useState<string | null>(null)
   const [viewer, setViewer] = useState<string | null>(null)
   const [creatingCase, setCreatingCase] = useState(false)
@@ -157,7 +157,26 @@ export default function Library() {
         )}
       </div>
 
-      {/* The mock-up has no filter chips: search stays, and the day groups pass by. */}
+      <div className="chips" style={{ marginBottom: 12 }}>
+        {([
+          ['all', 'All'],
+          ['favorites', 'Favourites'],
+          ['unassigned', 'Unassigned'],
+          ['trash', 'Recently deleted'],
+        ] as const).map(([key, label]) => (
+          <button
+            key={key}
+            className={`chip ${filter === key ? 'on' : ''}`}
+            onClick={() => {
+              setFilter(key)
+              setSel([])
+              setSelecting(false)
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {selecting && (
         <div className="sel-bar">
