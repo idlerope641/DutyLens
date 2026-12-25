@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, createCase, updateCase, deleteCase, assignCase, mediaUrl, toast, setActiveCase, setSel, setScreen } from '../lib/store'
-import { fmtDateTime } from '../lib/media'
+import { fmtDay } from '../lib/media'
 import Icon from '../components/Icon'
 import type { CaseRecord, MediaRecord } from '../lib/types'
 
@@ -99,7 +99,8 @@ export default function Cases() {
                   {c.title || c.incidentType || 'No incident title'}
                 </span>
                 <span className="tiny dim">
-                  {counted.get(c.id) ?? 0} item{(counted.get(c.id) ?? 0) === 1 ? '' : 's'} · opened {fmtDateTime(c.createdAt)}
+                  {counted.get(c.id) ?? 0} item{(counted.get(c.id) ?? 0) === 1 ? '' : 's'} · opened{' '}
+                  {new Date(c.createdAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </span>
               </span>
               <Icon name="chevron" />
