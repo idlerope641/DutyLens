@@ -5,9 +5,10 @@ export type Store = 'media' | 'cases' | 'settings' | 'audit' | 'pending' | 'quar
 
 let dbp: Promise<IDBDatabase> | null = null
 
-function open(): Promise<IDBDatabase> {
-  if (dbp) return dbp
-  dbp = new Promise((resolve, reject) => {
+const STORES: Store[] = ['media', 'cases', 'settings', 'audit', 'pending', 'quarantine', 'blobs']
+
+function openRaw(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION)
     req.onupgradeneeded = () => {
       const db = req.result
@@ -30,6 +31,32 @@ function open(): Promise<IDBDatabase> {
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
     req.onblocked = () => reject(new Error('Storage database is blocked by another tab.'))
+  })
+}
+
+function drop(): Promise<void> {
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_NAME)
+    req.onsuccess = () => resolve()
+    req.onerror = () => resolve()
+    // a tab still holding it must not hang the app; the old one is unusable anyway
+    req.onblocked = () => resolve()
+  })
+}
+
+function open(): Promise<IDBDatabase> {
+  if (dbp) return dbp
+  dbp = (async () => {
+    const db = await openRaw()
+    if (STORES.every((s) => db.objectStoreNames.contains(s))) return db
+    // An earlier Duty Lens left a database under the same name at the same
+    // version, so no upgrade ever ran and the stores never appeared. Start over.
+    db.close()
+    await drop()
+    return openRaw()
+  })()
+  dbp.catch(() => {
+    dbp = null
   })
   return dbp
 }
