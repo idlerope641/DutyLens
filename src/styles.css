@@ -698,11 +698,14 @@ select.input {
 }
 
 .tile.on .sel {
-  background: var(--accent);
-  border-color: #fff;
+  background: #f2c14e;
+  border-color: #f2c14e;
+  color: #1a1206;
 }
 
 .tile .sel svg {
+  stroke: #1a1206;
+  stroke-width: 2.6;
   width: 11px;
   height: 11px;
   stroke: #fff;
