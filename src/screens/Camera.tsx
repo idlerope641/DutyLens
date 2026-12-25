@@ -43,7 +43,7 @@ export default function Camera() {
     // Nothing opens the camera by itself. In sheet mode the phone is asked at
     // the shutter; in in-app mode the preview waits for a tap. Either way no
     // permission prompt appears just from arriving on this screen.
-    if (!system && previewAsked) void cam.start()
+    if (previewAsked) void cam.start()
     return () => cam.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.captureMethod])
@@ -54,7 +54,7 @@ export default function Camera() {
 
   useEffect(() => {
     const onVis = () => {
-      if (!system && !previewAsked) return
+      if (!previewAsked) return
       if (document.hidden) cam.stop()
       else void cam.start()
     }
