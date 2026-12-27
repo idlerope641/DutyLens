@@ -1,0 +1,39 @@
+#!/bin/sh
+# Deployment guard.
+#
+# GitHub Pages serves this repository from docs/ on main, so any push that
+# touches docs/ publishes to production by itself. That is easy to do by
+# accident while only meaning to store source. Block it unless the push is
+# meant as a release.
+#
+#   git push                 source only, deploys nothing
+#   git deploy               push including docs/, publishes to Pages
+#
+# Set DEPLOY=1 for a one-off:  DEPLOY=1 git push
+
+remote="${1:-origin}"
+
+if [ "${DEPLOY:-}" = "1" ] || [ "${KSA_DEPLOY:-}" = "1" ]; then
+  exit 0
+fi
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
+  if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+    base="$(git merge-base "$local_sha" HEAD 2>/dev/null)"
+  else
+    base="$remote_sha"
+  fi
+  [ -z "$base" ] && continue
+  changed="$(git diff --name-only "$base" "$local_sha" -- docs 2>/dev/null)"
+  if [ -n "$changed" ]; then
+    count="$(printf '%s\n' "$changed" | wc -l | tr -d ' ')"
+    printf '\n  docs/ changed (%s file(s)) — this push publishes to GitHub Pages.\n' "$count"
+    printf '%s\n' "$changed" | head -10 | sed 's/^/    /'
+    printf '\n  Push anyway:  git deploy   (or DEPLOY=1 git push)\n'
+    printf '  Source only:  unstage docs/ or commit it separately\n\n'
+    exit 1
+  fi
+done < /dev/stdin
+
+exit 0
