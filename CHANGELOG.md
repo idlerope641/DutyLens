@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1
+
+### Sharing and email
+- A shared export now carries a written mail subject and body: what it is, the
+  folder inside the zip, the manifest and checksums. The subject was previously
+  the bare filename and the body empty.
+- Exports over about 20 MB are shared as numbered parts, each with its own
+  manifest, instead of one message a mail server rejects.
+- A single photo or video shares with case, time, coordinates and its checksum.
+
 ## 1.0.0
 First complete build against the DutyLens brief.
 

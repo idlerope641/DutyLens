@@ -30,6 +30,19 @@ Written down so nobody claims more than the platform gives us.
 - OPFS is unavailable in some browsers; saving then falls back to verified
   IndexedDB blobs, which is slower and uses the same quota.
 
+## Sharing and email
+- **Mail caps the whole message, not the file.** iCloud Mail takes about 20 MB and
+  Gmail about 25 MB, attachment encoding included, so an export larger than that
+  is shared as numbered parts (`…-1of3.zip`, `…-2of3.zip`). Each part carries its
+  own manifest and checksums; the parts have to be opened together because the
+  items are divided across them.
+- **The mail app fills the subject from what we hand the share sheet.** DutyLens
+  sends a written subject and body, but the layout is the mail app's, and some
+  clients drop or reorder the body text.
+- **Delivery is invisible.** The share sheet returning only means Mail accepted
+  the item, not that it left the phone. A big message can still sit in the Outbox
+  if the phone is offline, and a server that dislikes zip files can bounce it.
+
 ## Quality and metadata
 - The iPhone camera mode hands off to the phone's own capture screen. The file it
   returns is stored byte for byte: full resolution, HEIC or JPEG as the phone

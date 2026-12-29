@@ -2,7 +2,7 @@
 // AGENTS.md asks. Builds absolute under /DutyLens/, mirrors dist/ into docs/,
 // and moves the service worker to the docs root so its scope covers the site.
 // Usage: node scripts/build-pages.mjs
-import { execFileSync } from 'node:child_process'
+import { execSync } from 'node:child_process'
 import { readdir, readFile, rm, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +14,8 @@ const DIST = join(APP, 'dist')
 
 console.log('building…')
 // npm run build writes both layouts: /DutyLens/ (canonical) and a root entry.
-execFileSync('npm', ['run', 'build'], { cwd: APP, stdio: 'inherit' })
+// execSync, not execFileSync: on Windows npm is npm.cmd and needs a shell.
+execSync('npm run build', { cwd: APP, stdio: 'inherit' })
 
 await rm(DOCS, { recursive: true, force: true })
 await mkdir(DOCS, { recursive: true })

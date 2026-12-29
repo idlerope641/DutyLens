@@ -1,7 +1,14 @@
 import { getState, markExported, readPlain, toast } from './store'
 import { sha256 } from './crypto'
-import type { MediaRecord } from './types'
+import type { CaseRecord, MediaRecord } from './types'
 import { humanBytes } from './media'
+
+/**
+ * Mail servers cap a whole message, not a file (iCloud 20 MB, Gmail 25 MB), and
+ * base64 adds about a third. This keeps a part near 16 MB on the wire, and an
+ * oversized "Share all" goes out in parts instead of sitting in the Outbox.
+ */
+const MAIL_CEILING = 12 * 1024 * 1024
 
 /** CRC-32, needed for a valid zip central directory. */
 function crc32(bytes: Uint8Array): number {
@@ -56,7 +63,13 @@ export class ZipBuilder {
     this.offset += local.length + bytes.length
   }
 
+  /** Bytes written so far, so a caller can cut a part before it gets too big. */
+  get size() {
+    return this.offset
+  }
+
   finish(): Blob {
+
     const central: BlobPart[] = []
     let centralSize = 0
     for (const e of this.entries) {
@@ -99,12 +112,19 @@ function filenameFor(rec: MediaRecord, caseNumber: string | null) {
   return `${base}${rec.edit ? '_edited' : '_original'}.${rec.ext}`
 }
 
-async function download(blob: Blob, name: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+interface ShareText {
+  /** Lands in the mail subject. */
+  title: string
+  /** Lands in the mail body, so the message is never just an attachment. */
+  text: string
+}
+
+async function download(blob: Blob, name: string, share: ShareText): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const file = new File([blob], name, { type: blob.type })
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean }
   if (nav.canShare?.({ files: [file] }) && nav.share) {
     try {
-      await nav.share({ files: [file], title: name })
+      await nav.share({ files: [file], title: share.title, text: share.text })
       return 'shared'
     } catch (err) {
       if ((err as DOMException)?.name === 'AbortError') return 'cancelled'
@@ -121,6 +141,40 @@ async function download(blob: Blob, name: string): Promise<'shared' | 'downloade
   return 'downloaded'
 }
 
+/** Body text for a single shared file. */
+function singleNote(rec: MediaRecord, c: CaseRecord | null): string {
+  const lines = [`DutyLens ${rec.kind === 'video' ? 'video' : 'photo'}, taken ${new Date(rec.createdAt).toLocaleString()}.`]
+  if (c) lines.push(`Case ${c.number}${c.title ? ` — ${c.title}` : ''}.`)
+  if (rec.lat != null && rec.lon != null) lines.push(`Taken at ${rec.lat.toFixed(5)}, ${rec.lon.toFixed(5)}.`)
+  if (rec.sha256) lines.push(`SHA-256 of this file: ${rec.sha256}`)
+  lines.push('', 'Sent from DutyLens. This is a copy; the original stays on the phone.')
+  return lines.join('\n')
+}
+
+/**
+ * Body text for a packaged export. The subject alone used to be the whole
+ * message, which read as an empty mail with a folder name on it.
+ */
+function shareNote(records: MediaRecord[], folder: string, part?: { index: number; total: number }): string {
+  const st = getState()
+  const cases = [...new Set(records.map((r) => (r.caseId ? st.cases.find((c) => c.id === r.caseId)?.number : null)).filter((n): n is string => !!n))]
+  const lines = [
+    `DutyLens export: ${records.length} item${records.length === 1 ? '' : 's'}, packaged ${new Date().toLocaleString()}.`,
+  ]
+  if (part) {
+    lines.push(
+      `Part ${part.index} of ${part.total}. The items are divided across the parts, so open every one — nothing is duplicated and nothing is missing.`,
+    )
+  }
+  if (cases.length) lines.push(`Case${cases.length === 1 ? '' : 's'}: ${cases.join(', ')}.`)
+  lines.push('', `The files are inside the folder "${folder}" in the attached zip:`)
+  lines.push(`  ${folder}/media/ — the photos and videos, originals, or the edited copy where one exists`)
+  if (st.settings.exportManifest) lines.push(`  ${folder}/manifest.json and manifest.csv — one row per file with its SHA-256`)
+  lines.push(`  ${folder}/README.txt — what the export holds`)
+  lines.push('', 'The checksums let you confirm nothing changed on the way.')
+  return lines.join('\n')
+}
+
 export async function shareItems(records: MediaRecord[]) {
   const s = getState().settings
   if (!records.length) return
@@ -129,7 +183,10 @@ export async function shareItems(records: MediaRecord[]) {
     const blob = await readPlain(rec)
     if (!blob) return toast('That file could not be read from storage', 'bad')
     const c = rec.caseId ? getState().cases.find((x) => x.id === rec.caseId) : null
-    const result = await download(blob, filenameFor(rec, s.filenameWithCase ? c?.number ?? null : null))
+    const result = await download(blob, filenameFor(rec, s.filenameWithCase ? c?.number ?? null : null), {
+      title: c ? `DutyLens ${rec.kind === 'video' ? 'video' : 'photo'} — case ${c.number}` : `DutyLens ${rec.kind === 'video' ? 'video' : 'photo'}`,
+      text: singleNote(rec, c ?? null),
+    })
     if (result !== 'cancelled') {
       await markExported([rec.id])
       toast(result === 'shared' ? 'Shared — export started' : 'Saved to Files')
@@ -210,9 +267,27 @@ export async function exportCase(caseId: string) {
   await exportZip(owned, `case-${safe(c.number)}`, { title: `DutyLens case sheet — ${c.number}`, lines })
 }
 
-export async function exportZip(records: MediaRecord[], nameBase: string, sheet?: { title: string; lines: string[] }) {
+/** Split records into groups that each stay under the mail ceiling. */
+function splitForMail(records: MediaRecord[]): MediaRecord[][] {
+  const groups: MediaRecord[][] = []
+  let current: MediaRecord[] = []
+  let weight = 0
+  for (const rec of records) {
+    if (current.length && weight + rec.bytes > MAIL_CEILING) {
+      groups.push(current)
+      current = []
+      weight = 0
+    }
+    current.push(rec)
+    weight += rec.bytes + 512
+  }
+  if (current.length) groups.push(current)
+  return groups
+}
+
+/** One zip: the media under `folder`, plus manifests and the README. */
+async function buildExportZip(records: MediaRecord[], folder: string, sheet?: { title: string; lines: string[] }) {
   const st = getState()
-  const folder = safe(nameBase)
   const zip = new ZipBuilder()
   const manifest: unknown[] = []
   let n = 0
@@ -239,7 +314,7 @@ export async function exportZip(records: MediaRecord[], nameBase: string, sheet?
     })
     n++
   }
-  if (!n) return toast('Nothing could be read', 'bad')
+  if (!n) return { zip, n, manifest }
 
   if (st.settings.exportManifest) {
     await zip.add(`${folder}/manifest.json`, new Blob([JSON.stringify({ app: 'DutyLens', exportedAt: new Date().toISOString(), count: n, items: manifest }, null, 2)], { type: 'application/json' }))
@@ -263,14 +338,48 @@ export async function exportZip(records: MediaRecord[], nameBase: string, sheet?
   ].join('\n')
   if (sheet) await zip.add(`${folder}/case-sheet.pdf`, pdfOf(sheet.title, sheet.lines))
   await zip.add(`${folder}/README.txt`, new Blob([readme], { type: 'text/plain' }))
+  return { zip, n, manifest }
+}
 
-  const blob = zip.finish()
+export async function exportZip(records: MediaRecord[], nameBase: string, sheet?: { title: string; lines: string[] }) {
+  const folder = safe(nameBase)
   const stamp = new Date().toISOString().slice(0, 10)
-  const result = await download(blob, `${safe(nameBase)}-${stamp}.zip`)
-  if (result !== 'cancelled') {
-    await markExported(records.map((r) => r.id))
-    toast(`${n} item${n === 1 ? '' : 's'} packaged (${humanBytes(blob.size)}) — share started`)
+  const groups = splitForMail(records)
+
+  // Mail rejects the whole message over its limit, so an oversized "Share all"
+  // is cut into parts that each arrive.
+  if (groups.length > 1) {
+    const total = records.reduce((sum, r) => sum + r.bytes, 0)
+    toast(`${humanBytes(total)} is over a mail limit — sending ${groups.length} parts, share each one`)
   }
+
+  const exported: string[] = []
+  let sent = 0
+  for (let i = 0; i < groups.length; i++) {
+    const part = groups.length > 1 ? { index: i + 1, total: groups.length } : undefined
+    const partFolder = part ? `${folder}-${part.index}of${part.total}` : folder
+    const { zip, n } = await buildExportZip(groups[i], partFolder, part && i > 0 ? undefined : sheet)
+    if (!n) continue
+    const blob = zip.finish()
+    const name = part ? `${folder}-${stamp}-${part.index}of${part.total}.zip` : `${folder}-${stamp}.zip`
+    const result = await download(blob, name, {
+      title: `DutyLens ${n} item${n === 1 ? '' : 's'}${part ? ` (part ${part.index} of ${part.total})` : ''} — ${stamp}`,
+      text:
+        shareNote(groups[i], partFolder, part) +
+        (part && i === 0 && sheet ? '\nThe case sheet, case-sheet.pdf, is in this part.' : ''),
+    })
+    if (result === 'cancelled') {
+      if (!sent) return
+      toast(`Stopped at part ${i + 1} of ${groups.length} — the parts before it were shared`, 'warn')
+      break
+    }
+    sent++
+    if (!part) toast(`${n} item${n === 1 ? '' : 's'} packaged (${humanBytes(blob.size)}) — share started`)
+  }
+  if (!sent) return toast('Nothing could be read', 'bad')
+  for (const g of groups.slice(0, sent)) exported.push(...g.map((r) => r.id))
+  await markExported(exported)
+  if (groups.length > 1) toast(`${exported.length} item${exported.length === 1 ? '' : 's'} sent in ${sent} part${sent === 1 ? '' : 's'} — share started`)
 }
 
 /* -------------------------------------------------------------------- backup */
@@ -323,7 +432,15 @@ export async function backupToFile(scope: 'all' | 'unexported' | { caseId: strin
   }
   const blob = await buildBackup(scope)
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-  const result = await download(blob, `dutylens-backup-${stamp}.dlbackup.zip`)
+  const result = await download(blob, `dutylens-backup-${stamp}.dlbackup.zip`, {
+    title: `DutyLens backup ${stamp}`,
+    text: [
+      `DutyLens backup of ${scope === 'all' ? 'every item' : scope === 'unexported' ? 'the unexported items' : 'one case'}, made ${new Date().toLocaleString()}.`,
+      '',
+      'Restore it in DutyLens with Settings, Backup and restore. Restore merges and never overwrites.',
+      'This is a backup file, not an archive to browse: media sits under media/ with the index dutylens-backup.json.',
+    ].join('\n'),
+  })
   toast(
     result === 'cancelled'
       ? 'Backup cancelled'
