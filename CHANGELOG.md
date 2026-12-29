@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.3
+
+### Sharing
+- Sharing a selection now hands the files over one by one in a single message,
+  the way Photos does, instead of packing a zip. The body lists every attachment
+  in order with its size and time, the cases involved, and the checksums while
+  that setting is on.
+- A device that refuses a multi-file share falls back to the zip, with a toast.
+- Case export still packages a zip, because the case sheet and manifest belong
+  with it.
+
 ## 1.0.2
 
 ### Sharing
