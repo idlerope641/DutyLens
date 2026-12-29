@@ -31,19 +31,15 @@ Written down so nobody claims more than the platform gives us.
   IndexedDB blobs, which is slower and uses the same quota.
 
 ## Sharing and email
-- **A share is one message with the files attached on their own**, the way the
-  Photos app hands them over, and the body lists what is attached. No zip, so
-  there is no manifest or checksum file with it; the checksums go in the body
-  text instead while that setting is on.
+- **A share is only the files.** DutyLens hands the sheet the photos one by one
+  with nothing typed above them, so Mail opens exactly as it does from Photos:
+  the attachments listed, subject and body empty. Nothing describes itself, and
+  the case number and time ride in the file names.
 - **Every file is read into memory to be attached.** A big selection therefore
   costs its own size in RAM until the share sheet takes it.
 - **Mail caps the whole message** (iCloud about 20 MB, Gmail about 25 MB,
   attachment encoding included). A very large selection can sit in the Outbox or
-  be refused; the body says so when a share crosses that line. Video does not
-  count against the photo count, but it does count against the bytes.
-- **The mail app fills the subject from what we hand the share sheet.** DutyLens
-  sends a written subject and body, but the layout is the mail app's, and some
-  clients drop or reorder the body text.
+  be refused; watch for the warning toast and send fewer at a time.
 - **Delivery is invisible.** The share sheet returning only means Mail accepted
   the items, not that they left the phone. A big message can still sit in the
   Outbox if the phone is offline.

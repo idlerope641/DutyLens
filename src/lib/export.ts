@@ -1,6 +1,6 @@
 import { getState, markExported, readPlain, toast } from './store'
 import { sha256 } from './crypto'
-import type { CaseRecord, MediaRecord } from './types'
+import type { MediaRecord } from './types'
 import { humanBytes } from './media'
 
 /**
@@ -112,22 +112,18 @@ function filenameFor(rec: MediaRecord, caseNumber: string | null) {
   return `${base}${rec.edit ? '_edited' : '_original'}.${rec.ext}`
 }
 
-interface ShareText {
-  /** Lands in the mail subject. */
-  title: string
-  /** Lands in the mail body, so the message is never just an attachment. */
-  text: string
-}
-
 type NavigatorShare = Navigator & {
   canShare?: (d: { files: File[] }) => boolean
   share?: (d: ShareData) => Promise<void>
 }
 
-/** One attempt at the sheet; any refusal other than cancel means "try a zip". */
-async function attemptShare(nav: NavigatorShare, files: File[], share: ShareText): Promise<'shared' | 'cancelled' | 'unsupported'> {
+/**
+ * Hand the files to the sheet with nothing else, the way Photos does: Mail then
+ * opens on the attachments alone, subject and body empty.
+ */
+async function attemptShare(nav: NavigatorShare, files: File[]): Promise<'shared' | 'cancelled' | 'unsupported'> {
   try {
-    await nav.share!({ files, title: share.title, text: share.text })
+    await nav.share!({ files })
     return 'shared'
   } catch (err) {
     return (err as DOMException)?.name === 'AbortError' ? 'cancelled' : 'unsupported'
@@ -135,19 +131,19 @@ async function attemptShare(nav: NavigatorShare, files: File[], share: ShareText
 }
 
 /** Share whole files through the system sheet. 'unsupported' means try a zip. */
-async function shareFiles(files: File[], share: ShareText): Promise<'shared' | 'cancelled' | 'unsupported'> {
+async function shareFiles(files: File[]): Promise<'shared' | 'cancelled' | 'unsupported'> {
   const nav = navigator as NavigatorShare
   if (!('share' in navigator)) return 'unsupported'
   // canShare is the cheapest refusal, but a phone can say no to many files and
   // still take one, so the single-file path below does not ask it.
   if (nav.canShare && !nav.canShare({ files })) return 'unsupported'
-  return attemptShare(nav, files, share)
+  return attemptShare(nav, files)
 }
 
-async function download(blob: Blob, name: string, share: ShareText): Promise<'shared' | 'downloaded' | 'cancelled'> {
+async function download(blob: Blob, name: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const nav = navigator as NavigatorShare
   if ('share' in navigator) {
-    const single = await attemptShare(nav, [new File([blob], name, { type: blob.type })], share)
+    const single = await attemptShare(nav, [new File([blob], name, { type: blob.type })])
     if (single !== 'unsupported') return single
   }
   const url = URL.createObjectURL(blob)
@@ -161,73 +157,6 @@ async function download(blob: Blob, name: string, share: ShareText): Promise<'sh
   return 'downloaded'
 }
 
-/** Body text for a single shared file. */
-function singleNote(rec: MediaRecord, c: CaseRecord | null): string {
-  const lines = [`DutyLens ${rec.kind === 'video' ? 'video' : 'photo'}, taken ${new Date(rec.createdAt).toLocaleString()}.`]
-  if (c) lines.push(`Case ${c.number}${c.title ? ` — ${c.title}` : ''}.`)
-  if (rec.lat != null && rec.lon != null) lines.push(`Taken at ${rec.lat.toFixed(5)}, ${rec.lon.toFixed(5)}.`)
-  if (rec.sha256) lines.push(`SHA-256 of this file: ${rec.sha256}`)
-  lines.push('', 'Sent from DutyLens. This is a copy; the original stays on the phone.')
-  return lines.join('\n')
-}
-
-interface Listed {
-  name: string
-  bytes: number
-  at: number
-  case: string | null
-  sha256: string
-}
-
-/**
- * Body for a message that carries the files one at a time, the way Photos
- * hands them over: the list names what is attached, in order.
- */
-function attachNote(listed: Listed[], total: number): string {
-  const cases = [...new Set(listed.map((l) => l.case))].filter((n): n is string => !!n)
-  const lines = [`DutyLens: ${listed.length} item${listed.length === 1 ? '' : 's'} attached, ${new Date().toLocaleString()}.`]
-  if (cases.length) lines.push(`Case${cases.length === 1 ? '' : 's'}: ${cases.join(', ')}.`)
-  lines.push('')
-  listed.forEach((l, i) => lines.push(`${i + 1}. ${l.name} — ${humanBytes(l.bytes)} — ${new Date(l.at).toLocaleString()}`))
-  lines.push('', `${humanBytes(total)} in all. Each file is the stored original, or the edited copy where one exists.`)
-  if (getState().settings.exportChecksums && listed.some((l) => l.sha256)) {
-    lines.push('', 'SHA-256, in the order above:')
-    for (const l of listed) if (l.sha256) lines.push(`  ${l.sha256}  ${l.name}`)
-  }
-  if (total > MAIL_CEILING) {
-    lines.push(
-      '',
-      `Mail limits a whole message to about 20 MB (Gmail about 25 MB), so at ${humanBytes(total)} this may sit in the Outbox or be refused. If it does, send fewer at a time.`,
-    )
-  }
-  return lines.join('\n')
-}
-
-/**
- * Body text for a packaged export: one message, one folder in one zip. The
- * subject alone used to be the whole message, which read as an empty mail with
- * a folder name on it.
- */
-function shareNote(records: MediaRecord[], folder: string, bytes: number): string {
-  const st = getState()
-  const cases = [...new Set(records.map((r) => (r.caseId ? st.cases.find((c) => c.id === r.caseId)?.number : null)).filter((n): n is string => !!n))]
-  const lines = [
-    `DutyLens export: ${records.length} item${records.length === 1 ? '' : 's'}, packaged ${new Date().toLocaleString()}.`,
-  ]
-  if (cases.length) lines.push(`Case${cases.length === 1 ? '' : 's'}: ${cases.join(', ')}.`)
-  lines.push('', `The files are inside the folder "${folder}" in the attached zip:`)
-  lines.push(`  ${folder}/media/ — the photos and videos, originals, or the edited copy where one exists`)
-  if (st.settings.exportManifest) lines.push(`  ${folder}/manifest.json and manifest.csv — one row per file with its SHA-256`)
-  lines.push(`  ${folder}/README.txt — what the export holds`)
-  lines.push('', `${humanBytes(bytes)} attached. The checksums let you confirm nothing changed on the way.`)
-  if (bytes > MAIL_CEILING) {
-    lines.push(
-      `Mail limits a whole message to about 20 MB (Gmail about 25 MB), so at ${humanBytes(bytes)} this may sit in the Outbox or be refused. If it does, share the same selection to Files instead.`,
-    )
-  }
-  return lines.join('\n')
-}
-
 export async function shareItems(records: MediaRecord[]) {
   const s = getState().settings
   if (!records.length) return
@@ -236,10 +165,7 @@ export async function shareItems(records: MediaRecord[]) {
     const blob = await readPlain(rec)
     if (!blob) return toast('That file could not be read from storage', 'bad')
     const c = rec.caseId ? getState().cases.find((x) => x.id === rec.caseId) : null
-    const result = await download(blob, filenameFor(rec, s.filenameWithCase ? c?.number ?? null : null), {
-      title: c ? `DutyLens ${rec.kind === 'video' ? 'video' : 'photo'} — case ${c.number}` : `DutyLens ${rec.kind === 'video' ? 'video' : 'photo'}`,
-      text: singleNote(rec, c ?? null),
-    })
+    const result = await download(blob, filenameFor(rec, s.filenameWithCase ? c?.number ?? null : null))
     if (result !== 'cancelled') {
       await markExported([rec.id])
       toast(result === 'shared' ? 'Shared — export started' : 'Saved to Files')
@@ -248,26 +174,20 @@ export async function shareItems(records: MediaRecord[]) {
   }
 
   // The way Photos does it: the files go along one by one in a single message,
-  // no zip to open first. Only a device that refuses a multi-file share gets a
-  // zip instead.
+  // nothing typed above them. Only a device that refuses a multi-file share gets
+  // a zip instead.
   const files: File[] = []
-  const listed: Listed[] = []
   let total = 0
   for (const rec of records) {
     const blob = await readPlain(rec)
     if (!blob) continue
     const c = rec.caseId ? getState().cases.find((x) => x.id === rec.caseId) : null
-    const name = filenameFor(rec, s.filenameWithCase ? c?.number ?? null : null)
-    files.push(new File([blob], name, { type: rec.mime }))
-    listed.push({ name, bytes: blob.size, at: rec.createdAt, case: c?.number ?? null, sha256: rec.sha256 })
+    files.push(new File([blob], filenameFor(rec, s.filenameWithCase ? c?.number ?? null : null), { type: rec.mime }))
     total += blob.size
   }
   if (!files.length) return toast('Nothing could be read', 'bad')
 
-  const result = await shareFiles(files, {
-    title: `DutyLens ${listed.length} item${listed.length === 1 ? '' : 's'} — ${new Date().toISOString().slice(0, 10)}`,
-    text: attachNote(listed, total),
-  })
+  const result = await shareFiles(files)
   if (result === 'cancelled') return
   if (result === 'unsupported') {
     toast('This device will not take them separately — packaging a zip instead', 'warn')
@@ -276,7 +196,7 @@ export async function shareItems(records: MediaRecord[]) {
   }
   await markExported(records.map((r) => r.id))
   toast(
-    `${listed.length} item${listed.length === 1 ? '' : 's'} shared (${humanBytes(total)}) — one message`,
+    `${files.length} item${files.length === 1 ? '' : 's'} shared (${humanBytes(total)}) — one message, attachments only`,
     total > MAIL_CEILING ? 'warn' : 'ok',
   )
 }
@@ -358,12 +278,10 @@ export async function exportZip(records: MediaRecord[], nameBase: string, sheet?
   const { zip, n } = await buildExportZip(records, folder, sheet)
   if (!n) return toast('Nothing could be read', 'bad')
 
-  // One message, one zip, one folder inside - nothing to collect afterwards.
+  // Fallback only: one zip, one folder inside. Subject and body stay empty, as
+  // they do for the photos.
   const blob = zip.finish()
-  const result = await download(blob, `${folder}-${stamp}.zip`, {
-    title: `DutyLens ${n} item${n === 1 ? '' : 's'} — ${stamp}`,
-    text: shareNote(records, folder, blob.size),
-  })
+  const result = await download(blob, `${folder}-${stamp}.zip`)
   if (result === 'cancelled') return
   await markExported(records.map((r) => r.id))
   toast(
@@ -481,15 +399,7 @@ export async function backupToFile(scope: 'all' | 'unexported' | { caseId: strin
   }
   const blob = await buildBackup(scope)
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-  const result = await download(blob, `dutylens-backup-${stamp}.dlbackup.zip`, {
-    title: `DutyLens backup ${stamp}`,
-    text: [
-      `DutyLens backup of ${scope === 'all' ? 'every item' : scope === 'unexported' ? 'the unexported items' : 'one case'}, made ${new Date().toLocaleString()}.`,
-      '',
-      'Restore it in DutyLens with Settings, Backup and restore. Restore merges and never overwrites.',
-      'This is a backup file, not an archive to browse: media sits under media/ with the index dutylens-backup.json.',
-    ].join('\n'),
-  })
+  const result = await download(blob, `dutylens-backup-${stamp}.dlbackup.zip`)
   toast(
     result === 'cancelled'
       ? 'Backup cancelled'

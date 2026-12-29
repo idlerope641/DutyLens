@@ -4,7 +4,7 @@ import { humanBytes, fmtDateTime } from '../lib/media'
 import Icon from '../components/Icon'
 import type { AuditEvent, MediaRecord } from '../lib/types'
 
-const VERSION = '1.0.3'
+const VERSION = '1.0.4'
 
 export default function Settings() {
   const s = useStore((x) => x.settings)
@@ -196,9 +196,9 @@ export default function Settings() {
           <input className="input" type="email" value={s.workEmail} onChange={(e) => void updateSettings({ workEmail: e.target.value })} placeholder="name@agency.gov" />
         </label>
         <p className="tiny dim">
-          Sharing goes through the share sheet, the way Photos does it: the files ride along one at a time in one message and the body lists them.
-          Mail limits a whole message to about 20 MB, so a big selection can wait in the Outbox — send fewer at a time when it does. DutyLens cannot read
-          your mail app, so it never claims an export arrived.
+          Sharing goes through the share sheet exactly as Photos does it: the photos ride along as attachments, nothing typed in the subject or body, and
+          the case number and time are in the file names. Mail limits a whole message to about 20 MB, so a big selection can wait in the Outbox — send
+          fewer at a time when it does. DutyLens cannot read your mail app, so it never claims an export arrived.
         </p>
       </div>
 

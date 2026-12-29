@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4
+
+### Sharing
+- A share now hands the sheet the photos and nothing else, so Mail opens exactly
+  as it does from Photos: the attachments listed, subject and body empty. The
+  written subject and body from 1.0.1–1.0.3 are gone.
+
 ## 1.0.3
 
 ### Sharing

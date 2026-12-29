@@ -29,12 +29,10 @@ real iPhone, plus a desktop pass. Record the result of every line.
 3. Zoom and torch appear only if reported; a missing control is not a bug.
 4. Rotate to landscape mid-capture → the save still verifies.
 5. Lock the phone mid-save → return, launch → recovery report.
-6. Share a few photos to Mail → one message, each photo its own attachment, the
-   body listing them in order with sizes and times. No zip.
-7. Share far more than 20 MB to Mail → still one message, and the body says it
-   is over the mail limit.
-8. Share one photo to Mail → the body carries case, time and checksum, and the
-   subject is not the bare filename.
+6. Share a few photos to Mail → one message, each photo its own attachment, an
+   empty subject and empty body, the same as sharing from Photos.
+7. Share far more than 20 MB to Mail → still one message and the warning toast.
+8. Share one photo to Mail → one attachment, empty subject and body.
 9. Export a case → still a zip, because the case sheet and manifest belong with it.
 10. Background the app with a viewer open → the privacy overlay covers content.
 11. Reload the installed app → nothing opens in Camera Roll at any point.
