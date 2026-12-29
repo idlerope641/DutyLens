@@ -29,14 +29,15 @@ real iPhone, plus a desktop pass. Record the result of every line.
 3. Zoom and torch appear only if reported; a missing control is not a bug.
 4. Rotate to landscape mid-capture → the save still verifies.
 5. Lock the phone mid-save → return, launch → recovery report.
-6. Share to Files and to Mail → both arrive with the manifest. Check the mail:
-   the subject names what it is, the body lists the folder and its contents, and
-   a selection over about 20 MB goes out as numbered parts, not one huge message.
-7. Share one photo to Mail → the body carries case, time and checksum, and the
+6. Share to Files and to Mail → one message, one zip, one folder inside. The
+   subject names what it is and the body lists the folder and its contents.
+7. Share far more than 20 MB to Mail → still one message, and the body says it
+   is over the mail limit.
+8. Share one photo to Mail → the body carries case, time and checksum, and the
    subject is not the bare filename.
-8. Background the app with a viewer open → the privacy overlay covers content.
-9. Reload the installed app → nothing opens in Camera Roll at any point.
-10. Reboot the phone → library intact, health still shows the last state.
+10. Background the app with a viewer open → the privacy overlay covers content.
+11. Reload the installed app → nothing opens in Camera Roll at any point.
+12. Reboot the phone → library intact, health still shows the last state.
 10. Turn on the lock, kill the app → relaunch asks for the passphrase.
 
 ## Pass criteria

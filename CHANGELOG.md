@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+### Sharing
+- A share is one message again: one zip, one folder inside, no numbered parts to
+  collect. The body names the folder, the manifest and the checksums, and says so
+  when the selection is over a mail limit.
+
 ## 1.0.1
 
 ### Sharing and email

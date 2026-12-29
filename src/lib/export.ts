@@ -4,9 +4,9 @@ import type { CaseRecord, MediaRecord } from './types'
 import { humanBytes } from './media'
 
 /**
- * Mail servers cap a whole message, not a file (iCloud 20 MB, Gmail 25 MB), and
- * base64 adds about a third. This keeps a part near 16 MB on the wire, and an
- * oversized "Share all" goes out in parts instead of sitting in the Outbox.
+ * Mail servers cap a whole message (iCloud about 20 MB, Gmail about 25 MB) and
+ * attachment encoding adds a third. Past this a single message may stall in the
+ * Outbox, so the body says so.
  */
 const MAIL_CEILING = 12 * 1024 * 1024
 
@@ -63,7 +63,7 @@ export class ZipBuilder {
     this.offset += local.length + bytes.length
   }
 
-  /** Bytes written so far, so a caller can cut a part before it gets too big. */
+  /** Bytes written so far. */
   get size() {
     return this.offset
   }
@@ -152,26 +152,27 @@ function singleNote(rec: MediaRecord, c: CaseRecord | null): string {
 }
 
 /**
- * Body text for a packaged export. The subject alone used to be the whole
- * message, which read as an empty mail with a folder name on it.
+ * Body text for a packaged export: one message, one folder in one zip. The
+ * subject alone used to be the whole message, which read as an empty mail with
+ * a folder name on it.
  */
-function shareNote(records: MediaRecord[], folder: string, part?: { index: number; total: number }): string {
+function shareNote(records: MediaRecord[], folder: string, bytes: number): string {
   const st = getState()
   const cases = [...new Set(records.map((r) => (r.caseId ? st.cases.find((c) => c.id === r.caseId)?.number : null)).filter((n): n is string => !!n))]
   const lines = [
     `DutyLens export: ${records.length} item${records.length === 1 ? '' : 's'}, packaged ${new Date().toLocaleString()}.`,
   ]
-  if (part) {
-    lines.push(
-      `Part ${part.index} of ${part.total}. The items are divided across the parts, so open every one — nothing is duplicated and nothing is missing.`,
-    )
-  }
   if (cases.length) lines.push(`Case${cases.length === 1 ? '' : 's'}: ${cases.join(', ')}.`)
   lines.push('', `The files are inside the folder "${folder}" in the attached zip:`)
   lines.push(`  ${folder}/media/ — the photos and videos, originals, or the edited copy where one exists`)
   if (st.settings.exportManifest) lines.push(`  ${folder}/manifest.json and manifest.csv — one row per file with its SHA-256`)
   lines.push(`  ${folder}/README.txt — what the export holds`)
-  lines.push('', 'The checksums let you confirm nothing changed on the way.')
+  lines.push('', `${humanBytes(bytes)} attached. The checksums let you confirm nothing changed on the way.`)
+  if (bytes > MAIL_CEILING) {
+    lines.push(
+      `Mail limits a whole message to about 20 MB (Gmail about 25 MB), so at ${humanBytes(bytes)} this may sit in the Outbox or be refused. If it does, share the same selection to Files instead.`,
+    )
+  }
   return lines.join('\n')
 }
 
@@ -267,22 +268,26 @@ export async function exportCase(caseId: string) {
   await exportZip(owned, `case-${safe(c.number)}`, { title: `DutyLens case sheet — ${c.number}`, lines })
 }
 
-/** Split records into groups that each stay under the mail ceiling. */
-function splitForMail(records: MediaRecord[]): MediaRecord[][] {
-  const groups: MediaRecord[][] = []
-  let current: MediaRecord[] = []
-  let weight = 0
-  for (const rec of records) {
-    if (current.length && weight + rec.bytes > MAIL_CEILING) {
-      groups.push(current)
-      current = []
-      weight = 0
-    }
-    current.push(rec)
-    weight += rec.bytes + 512
-  }
-  if (current.length) groups.push(current)
-  return groups
+export async function exportZip(records: MediaRecord[], nameBase: string, sheet?: { title: string; lines: string[] }) {
+  const folder = safe(nameBase)
+  const stamp = new Date().toISOString().slice(0, 10)
+  const { zip, n } = await buildExportZip(records, folder, sheet)
+  if (!n) return toast('Nothing could be read', 'bad')
+
+  // One message, one zip, one folder inside - nothing to collect afterwards.
+  const blob = zip.finish()
+  const result = await download(blob, `${folder}-${stamp}.zip`, {
+    title: `DutyLens ${n} item${n === 1 ? '' : 's'} — ${stamp}`,
+    text: shareNote(records, folder, blob.size),
+  })
+  if (result === 'cancelled') return
+  await markExported(records.map((r) => r.id))
+  toast(
+    blob.size > MAIL_CEILING
+      ? `${n} item${n === 1 ? '' : 's'} packaged (${humanBytes(blob.size)}) — over a mail limit, watch the Outbox`
+      : `${n} item${n === 1 ? '' : 's'} packaged (${humanBytes(blob.size)}) — share started`,
+    blob.size > MAIL_CEILING ? 'warn' : 'ok',
+  )
 }
 
 /** One zip: the media under `folder`, plus manifests and the README. */
@@ -341,46 +346,6 @@ async function buildExportZip(records: MediaRecord[], folder: string, sheet?: { 
   return { zip, n, manifest }
 }
 
-export async function exportZip(records: MediaRecord[], nameBase: string, sheet?: { title: string; lines: string[] }) {
-  const folder = safe(nameBase)
-  const stamp = new Date().toISOString().slice(0, 10)
-  const groups = splitForMail(records)
-
-  // Mail rejects the whole message over its limit, so an oversized "Share all"
-  // is cut into parts that each arrive.
-  if (groups.length > 1) {
-    const total = records.reduce((sum, r) => sum + r.bytes, 0)
-    toast(`${humanBytes(total)} is over a mail limit — sending ${groups.length} parts, share each one`)
-  }
-
-  const exported: string[] = []
-  let sent = 0
-  for (let i = 0; i < groups.length; i++) {
-    const part = groups.length > 1 ? { index: i + 1, total: groups.length } : undefined
-    const partFolder = part ? `${folder}-${part.index}of${part.total}` : folder
-    const { zip, n } = await buildExportZip(groups[i], partFolder, part && i > 0 ? undefined : sheet)
-    if (!n) continue
-    const blob = zip.finish()
-    const name = part ? `${folder}-${stamp}-${part.index}of${part.total}.zip` : `${folder}-${stamp}.zip`
-    const result = await download(blob, name, {
-      title: `DutyLens ${n} item${n === 1 ? '' : 's'}${part ? ` (part ${part.index} of ${part.total})` : ''} — ${stamp}`,
-      text:
-        shareNote(groups[i], partFolder, part) +
-        (part && i === 0 && sheet ? '\nThe case sheet, case-sheet.pdf, is in this part.' : ''),
-    })
-    if (result === 'cancelled') {
-      if (!sent) return
-      toast(`Stopped at part ${i + 1} of ${groups.length} — the parts before it were shared`, 'warn')
-      break
-    }
-    sent++
-    if (!part) toast(`${n} item${n === 1 ? '' : 's'} packaged (${humanBytes(blob.size)}) — share started`)
-  }
-  if (!sent) return toast('Nothing could be read', 'bad')
-  for (const g of groups.slice(0, sent)) exported.push(...g.map((r) => r.id))
-  await markExported(exported)
-  if (groups.length > 1) toast(`${exported.length} item${exported.length === 1 ? '' : 's'} sent in ${sent} part${sent === 1 ? '' : 's'} — share started`)
-}
 
 /* -------------------------------------------------------------------- backup */
 

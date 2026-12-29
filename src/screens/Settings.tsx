@@ -4,7 +4,7 @@ import { humanBytes, fmtDateTime } from '../lib/media'
 import Icon from '../components/Icon'
 import type { AuditEvent, MediaRecord } from '../lib/types'
 
-const VERSION = '1.0.1'
+const VERSION = '1.0.2'
 
 export default function Settings() {
   const s = useStore((x) => x.settings)
@@ -196,8 +196,9 @@ export default function Settings() {
           <input className="input" type="email" value={s.workEmail} onChange={(e) => void updateSettings({ workEmail: e.target.value })} placeholder="name@agency.gov" />
         </label>
         <p className="tiny dim">
-          Sharing goes through the share sheet, so the mail subject and body are written for you. Mail limits a whole message to about 20 MB, so a bigger
-          share is sent as numbered parts. DutyLens cannot read your mail app, so it never claims an export arrived.
+          Sharing goes through the share sheet, so the mail subject and body are written for you. A selection is always one message holding one folder.
+          Mail limits a whole message to about 20 MB, so a big share can wait in the Outbox — share to Files instead when it does. DutyLens cannot read
+          your mail app, so it never claims an export arrived.
         </p>
       </div>
 

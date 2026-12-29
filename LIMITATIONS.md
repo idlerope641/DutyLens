@@ -31,11 +31,11 @@ Written down so nobody claims more than the platform gives us.
   IndexedDB blobs, which is slower and uses the same quota.
 
 ## Sharing and email
-- **Mail caps the whole message, not the file.** iCloud Mail takes about 20 MB and
-  Gmail about 25 MB, attachment encoding included, so an export larger than that
-  is shared as numbered parts (`…-1of3.zip`, `…-2of3.zip`). Each part carries its
-  own manifest and checksums; the parts have to be opened together because the
-  items are divided across them.
+- **One share is one message.** A selection is packaged as a single zip with a
+  single folder inside, so Mail gets one mail with one attachment. The trade is
+  size: Mail caps the whole message (iCloud about 20 MB, Gmail about 25 MB,
+  attachment encoding included), so a very large selection can sit in the Outbox
+  or be refused. The body says when a share is over that line and suggests Files.
 - **The mail app fills the subject from what we hand the share sheet.** DutyLens
   sends a written subject and body, but the layout is the mail app's, and some
   clients drop or reorder the body text.
