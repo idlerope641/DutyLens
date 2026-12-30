@@ -18,9 +18,12 @@ https://idlerope641.github.io/DutyLens/.
 ## Build
 
 - Plain static output; `npm run build` is the build (`tsc -b` then `vite build`).
-- Camera: the iOS camera **only**, opened by clicking a file input inside the tap
-  (`src/lib/capture.ts`). No `getUserMedia` preview, no permission prompt. The
-  app opens on the camera screen; the whole frame is the tap target.
+- Camera: two modes, `settings.captureMethod`. The default is the in-app
+  viewfinder (`getUserMedia`), which is the only mode with pinch zoom, torch,
+  grid and timer. The iPhone camera is the other mode: a file input clicked
+  inside the tap (`src/lib/capture.ts`), which keeps the full sensor still and
+  its EXIF but gives us no controls. Both save into DutyLens. The app opens on
+  the camera screen.
 - Storage: IndexedDB. Keep the "Save to Photos" button.
 - Layout target: iPhone Safari, full height, safe-area insets, no horizontal scroll.
 - Updates must reach an installed copy without a reinstall: `sw.js` is network

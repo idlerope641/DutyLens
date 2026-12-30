@@ -4,7 +4,7 @@ import { humanBytes, fmtDateTime } from '../lib/media'
 import Icon from '../components/Icon'
 import type { AuditEvent, MediaRecord } from '../lib/types'
 
-const VERSION = '1.0.5'
+const VERSION = '1.0.6'
 
 export default function Settings() {
   const s = useStore((x) => x.settings)
@@ -64,9 +64,27 @@ export default function Settings() {
       <h2 className="section-title">Capture</h2>
       <div className="stack">
         <div className="card stack">
-          <Row label="Camera" hint="Photos and videos use the iPhone system camera and are saved to DutyLens.">
-            <span>iPhone camera</span>
-          </Row>
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="small">Camera</span>
+            <div className="chips">
+              <button
+                className={`chip ${s.captureMethod === 'integrated' ? 'on' : ''}`}
+                onClick={() => void updateSettings({ captureMethod: 'integrated' })}
+              >
+                In-app viewfinder
+              </button>
+              <button
+                className={`chip ${s.captureMethod === 'system' ? 'on' : ''}`}
+                onClick={() => void updateSettings({ captureMethod: 'system' })}
+              >
+                iPhone camera
+              </button>
+            </div>
+            <span className="tiny dim">
+              The in-app viewfinder is the one with pinch zoom, torch, grid and timer. The iPhone camera is the phone's own screen: no zoom from us, but the
+              full sensor still with its EXIF. Either way the photo is saved into DutyLens, never the Camera Roll.
+            </span>
+          </div>
         </div>
       </div>
 

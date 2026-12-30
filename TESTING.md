@@ -11,21 +11,24 @@ real iPhone, plus a desktop pass. Record the result of every line.
 4. Pinch, then lift → no photo is taken and the screen does not swipe to the
    library. Hold still after a pinch → no burst runs.
 5. Tap 0.5x on a camera that reports a zoom range → the ultra-wide value sticks.
-3. Capture with the system sheet path → saves, badge VERIFIED.
-4. Reload mid-save (kill the tab during the progress ring) → on next launch the
+6. Settings › Capture › iPhone camera → the sheet screen appears, with a button
+   reading "Use the in-app camera and its zoom"; tapping it switches back and the
+   viewfinder starts (permission prompt once).
+7. Capture with the system sheet path → saves, badge VERIFIED.
+8. Reload mid-save (kill the tab during the progress ring) → on next launch the
    item is recovered or quarantined, and the toast says which.
-5. Settings › Storage health → Verify entire library → all items still pass.
-6. Rename a file inside OPFS (DevTools › Application) → verify lists it as
-   missing, reconciliation adopts the renamed file.
-7. Truncate a file → verify marks it CHECKSUM and leaves it in place.
-8. Export a selection → zip opens, `manifest.csv` lists the same checksums.
-9. Restore that zip into a filled library → no duplicates, no overwrites.
-10. Turn encryption on, capture, lock, unlock → media readable; wrong passphrase
+9. Settings › Storage health → Verify entire library → all items still pass.
+10. Rename a file inside OPFS (DevTools › Application) → verify lists it as
+    missing, reconciliation adopts the renamed file.
+11. Truncate a file → verify marks it CHECKSUM and leaves it in place.
+12. Export a selection → zip opens, `manifest.csv` lists the same checksums.
+13. Restore that zip into a filled library → no duplicates, no overwrites.
+14. Turn encryption on, capture, lock, unlock → media readable; wrong passphrase
     → refused.
-11. Fill the quota until the low-storage state → captures are blocked with a
+15. Fill the quota until the low-storage state → captures are blocked with a
     plain reason, not a half-write.
-12. Toggle light and dark, check every sheet and the dock.
-13. Update test: change a string, deploy, relaunch → prompt appears once a save
+16. Toggle light and dark, check every sheet and the dock.
+17. Update test: change a string, deploy, relaunch → prompt appears once a save
     is finished.
 
 ## iPhone (installed, standalone)

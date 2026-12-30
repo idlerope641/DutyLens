@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCamera, pickRecorderMime, zoomRange, takePhoto } from '../lib/camera'
-import { useStore, saveCapture, toast, resetSave, setScreen, mediaUrl } from '../lib/store'
+import { useStore, saveCapture, toast, resetSave, setScreen, mediaUrl, updateSettings } from '../lib/store'
 import { storageWarnLevel } from '../lib/store'
 import { isIOS } from '../lib/media'
 import Icon from '../components/Icon'
@@ -441,6 +441,17 @@ export default function Camera() {
             )}
           </button>
         )}
+        {system && (
+          <button
+            className="sheet-switch"
+            onClick={(e) => {
+              e.stopPropagation()
+              void updateSettings({ captureMethod: 'integrated' })
+            }}
+          >
+            <Icon name="plusminus" /> Use the in-app camera and its zoom
+          </button>
+        )}
         {!system && <div className="grid-overlay">
           <i style={{ left: '33.33%', top: 0, bottom: 0, width: 1 }} />
           <i style={{ left: '66.66%', top: 0, bottom: 0, width: 1 }} />
@@ -760,7 +771,8 @@ function CameraSheet({ onClose, cam, mode, info, setInfo }: { onClose: () => voi
       </div>
       <p className="tiny" style={{ opacity: 0.55, margin: '6px 0 12px' }}>
         The app keeps shots out of Photos. The phone camera is the system one: stock
-        quality, but each shot is also saved to your Camera Roll.
+        quality, but no zoom control of ours; the in-app viewfinder is the one you can
+        pinch.
       </p>
 
       <h4>Auto</h4>

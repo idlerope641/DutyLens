@@ -18,7 +18,8 @@ Written down so nobody claims more than the platform gives us.
   the track's own framing whatever the preview shows.
 - **The iPhone camera sheet has no pinch at all.** When capture is set to the
   phone's own camera, DutyLens hands over to a system sheet, which is not the
-  Camera app and has fewer controls (see above).
+  Camera app and has fewer controls (see above). Settings › Capture switches, and
+  the sheet screen carries a button across to the viewfinder that can zoom.
 - **No HDR, portrait, macro, panorama or deep-fusion control.** iOS decides those
   in the Camera app.
 - **Video is re-encoded by the browser** (`MediaRecorder`). 4K and 120 fps are

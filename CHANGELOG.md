@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.6
+
+### Camera
+- The camera source is a real choice in Settings, Capture: in-app viewfinder or
+  the iPhone camera. It used to be a static row that said "iPhone camera" while
+  the stored setting could be either, so a copy set to the sheet showed no zoom
+  and no way out.
+- The sheet screen carries a "Use the in-app camera and its zoom" button, so the
+  viewfinder is one tap away from the screen that cannot zoom.
+
 ## 1.0.5
 
 ### Camera
