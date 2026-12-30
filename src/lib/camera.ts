@@ -229,12 +229,12 @@ export function useCamera(options: { resolution: { width: number; height: number
   return { videoRef, stream, track: stream?.getVideoTracks()[0] ?? null, devices, caps, facing, error, zoom, torch, start: startSafe, stop, flip, flipOnly, setZoom, setTorch, focusAt } satisfies UseCamera
 }
 
-/** Draw the current frame, cropped to the chosen aspect ratio. */
-export function grabFrame(video: HTMLVideoElement, aspect: 'original' | '4:3' | '16:9' | '1:1', mirror: boolean, quality = 0.96): Promise<Blob | null> {
+/** Draw the current frame, cropped to the chosen aspect ratio and zoom. */
+export function grabFrame(video: HTMLVideoElement, aspect: 'original' | '4:3' | '16:9' | '1:1', mirror: boolean, quality = 0.96, zoom = 1): Promise<Blob | null> {
   const vw = video.videoWidth
   const vh = video.videoHeight
   if (!vw || !vh) return Promise.resolve(null)
-  const canvas = cropCanvas(vw, vh, aspect)
+  const canvas = cropCanvas(vw, vh, aspect, zoom)
   if (!canvas) return Promise.resolve(null)
   const ctx = canvas.getContext('2d')
   if (!ctx) return Promise.resolve(null)
@@ -247,13 +247,21 @@ export function grabFrame(video: HTMLVideoElement, aspect: 'original' | '4:3' | 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality))
 }
 
-function cropCanvas(vw: number, vh: number, aspect: 'original' | '4:3' | '16:9' | '1:1'): HTMLCanvasElement | null {
-  const target = aspect === 'original' ? vw / vh : aspect === '1:1' ? 1 : aspect === '4:3' ? 4 / 3 : 16 / 9
-  let cw = vw
-  let ch = Math.round(vw / target)
-  if (ch > vh) {
-    ch = vh
-    cw = Math.round(vh * target)
+/**
+ * The canvas for a crop: the aspect window, then the zoom window inside it. A
+ * zoom above 1 is a crop of the frame, so it costs resolution — the honest way
+ * to magnify when the camera reports no zoom of its own.
+ */
+function cropCanvas(vw: number, vh: number, aspect: 'original' | '4:3' | '16:9' | '1:1', zoom = 1): HTMLCanvasElement | null {
+  const z = Math.max(1, zoom)
+  const aw = Math.max(1, Math.round(vw / z))
+  const ah = Math.max(1, Math.round(vh / z))
+  const target = aspect === 'original' ? aw / ah : aspect === '1:1' ? 1 : aspect === '4:3' ? 4 / 3 : 16 / 9
+  let cw = aw
+  let ch = Math.round(aw / target)
+  if (ch > ah) {
+    ch = ah
+    cw = Math.round(ah * target)
   }
   if (!cw || !ch) return null
   const canvas = document.createElement('canvas')
@@ -279,6 +287,7 @@ async function takePhotoNative(
   track: MediaStreamTrack,
   aspect: 'original' | '4:3' | '16:9' | '1:1',
   quality: number,
+  zoom: number,
 ): Promise<Blob | null> {
   const Ctor = (globalThis as { ImageCapture?: ImageCaptureCtor }).ImageCapture
   if (!Ctor) return null
@@ -294,16 +303,16 @@ async function takePhotoNative(
     const maxH = caps?.imageHeight?.max
     const blob = await capture.takePhoto(maxW && maxH ? { imageWidth: maxW, imageHeight: maxH } : undefined)
     if (!blob?.size) return null
-    return (await cropStill(blob, aspect, quality)) ?? blob
+    return (await cropStill(blob, aspect, quality, zoom)) ?? blob
   } catch {
     return null
   }
 }
 
-/** Crop a full-size still to the chosen aspect ratio, keeping its resolution. */
-async function cropStill(blob: Blob, aspect: 'original' | '4:3' | '16:9' | '1:1', quality: number): Promise<Blob | null> {
+/** Crop a full-size still to the chosen aspect ratio and zoom, keeping its resolution. */
+async function cropStill(blob: Blob, aspect: 'original' | '4:3' | '16:9' | '1:1', quality: number, zoom = 1): Promise<Blob | null> {
   const bitmap = await createImageBitmap(blob)
-  const canvas = cropCanvas(bitmap.width, bitmap.height, aspect)
+  const canvas = cropCanvas(bitmap.width, bitmap.height, aspect, zoom)
   if (!canvas) {
     bitmap.close()
     return null
@@ -333,10 +342,11 @@ export async function takePhoto(
   aspect: 'original' | '4:3' | '16:9' | '1:1',
   mirror: boolean,
   quality: number,
+  zoom = 1,
 ): Promise<{ blob: Blob; native: boolean } | null> {
-  const nativeStill = track ? await takePhotoNative(track, aspect, quality) : null
+  const nativeStill = track ? await takePhotoNative(track, aspect, quality, zoom) : null
   if (nativeStill) return { blob: nativeStill, native: true }
-  const frame = await grabFrame(video, aspect, mirror, quality)
+  const frame = await grabFrame(video, aspect, mirror, quality, zoom)
   return frame ? { blob: frame, native: false } : null
 }
 

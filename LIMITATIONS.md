@@ -11,6 +11,14 @@ Written down so nobody claims more than the platform gives us.
   some devices only. Where it is missing we show no zoom control rather than
   pretend a digital crop is optical. `facingMode` toggling gets the only two
   lenses most browsers expose.
+- **Zoom is optical only where the camera reports it.** Pinch magnifies for real
+  up to the reported range; past that, and on every camera that reports none, the
+  magnification is a crop — the preview scales and the still is cut in at capture,
+  so each step costs resolution. Recorded video is not re-cropped: the clip keeps
+  the track's own framing whatever the preview shows.
+- **The iPhone camera sheet has no pinch at all.** When capture is set to the
+  phone's own camera, DutyLens hands over to a system sheet, which is not the
+  Camera app and has fewer controls (see above).
 - **No HDR, portrait, macro, panorama or deep-fusion control.** iOS decides those
   in the Camera app.
 - **Video is re-encoded by the browser** (`MediaRecorder`). 4K and 120 fps are

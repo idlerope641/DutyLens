@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.5
+
+### Camera
+- Pinch to zoom on the viewfinder, with a live readout. Where the camera reports
+  a zoom range it is used; on a camera that reports none the pinch is a crop, so
+  the preview and the still magnify together and resolution is traded for reach.
+- A pinch no longer fires the shutter, starts a burst, or swipes to the library.
+- The zoom row is offered on every camera now, not only where the range is
+  reported.
+
 ## 1.0.4
 
 ### Sharing

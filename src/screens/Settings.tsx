@@ -4,7 +4,7 @@ import { humanBytes, fmtDateTime } from '../lib/media'
 import Icon from '../components/Icon'
 import type { AuditEvent, MediaRecord } from '../lib/types'
 
-const VERSION = '1.0.4'
+const VERSION = '1.0.5'
 
 export default function Settings() {
   const s = useStore((x) => x.settings)

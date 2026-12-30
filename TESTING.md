@@ -6,6 +6,11 @@ real iPhone, plus a desktop pass. Record the result of every line.
 ## Desktop (Chrome, https or localhost)
 1. First run with an empty library → first-run sheet, no errors in the console.
 2. Capture a photo with the in-app viewfinder → item appears, badge says VERIFIED.
+3. Pinch out on the viewfinder → the preview magnifies, the readout follows, and
+   the shot matches what the preview showed. Pinch back in → it returns to 1x.
+4. Pinch, then lift → no photo is taken and the screen does not swipe to the
+   library. Hold still after a pinch → no burst runs.
+5. Tap 0.5x on a camera that reports a zoom range → the ultra-wide value sticks.
 3. Capture with the system sheet path → saves, badge VERIFIED.
 4. Reload mid-save (kill the tab during the progress ring) → on next launch the
    item is recovered or quarantined, and the toast says which.

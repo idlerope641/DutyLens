@@ -29,6 +29,11 @@ export default function Camera() {
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const holdTimer = useRef<number>()
   const holdLoop = useRef<number>()
+  const pinch = useRef<{ dist: number; zoom: number } | null>(null)
+  const pinchHide = useRef<number>()
+  const pinchedAt = useRef(0)
+  const [zoomReadout, setZoomReadout] = useState<number | null>(null)
+  const [digital, setDigital] = useState(1)
   const [flash, setFlash] = useState(false)
   const [busy, setBusy] = useState(false)
   const [level, setLevel] = useState<'ok' | 'warn' | 'block'>('ok')
@@ -170,6 +175,15 @@ export default function Camera() {
     return () => window.clearInterval(timerRef.current)
   }, [recording])
 
+  useEffect(() => () => window.clearTimeout(pinchHide.current), [])
+
+  useEffect(() => {
+    if (!cam.stream) {
+      setDigital(1)
+      setZoomReadout(null)
+    }
+  }, [cam.stream])
+
   const lastThumb = media[0]
   const [lastUrl, setLastUrl] = useState<string | null>(null)
   useEffect(() => {
@@ -184,6 +198,20 @@ export default function Camera() {
   const openPhoneCamera = useCallback(() => {
     openCapture(mode === 'video' || mode === 'slo' || mode === 'time' ? 'video' : 'photo')
   }, [mode])
+
+  const zoomRangeVals = zoomRange(cam.track)
+  const stopped = !!cam.error
+  const opticalMax = zoomRangeVals?.[1] ?? null
+  const maxZoom = opticalMax ?? 4
+  // Ultra-wide lenses report a minimum below 1; a crop can never go under it.
+  const minZoom = opticalMax ? cam.caps.zoom?.min ?? 1 : 1
+  // Without a reported zoom range the magnification is a crop, so it is applied
+  // here and cut in at capture time. With one, the camera does it properly.
+  const zoomNow = opticalMax ? cam.zoom : digital
+  // With real optical zoom the frames are already magnified by the camera; only
+  // the crop zoom has to be drawn here.
+  const previewScale = opticalMax ? 1 : digital
+  const mirrorHere = cam.facing === 'user' && settings.mirrorFront
 
   const shoot = useCallback(async () => {
     if (system) {
@@ -234,6 +262,7 @@ export default function Camera() {
             settings.aspect,
             cam.facing === 'user' && settings.mirrorFront,
             settings.quality,
+            previewScale,
           )
           setFlash(true)
           window.setTimeout(() => setFlash(false), 110)
@@ -258,7 +287,7 @@ export default function Camera() {
       setBusy(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, settings, level, system, busy, cam.facing, cam.track, cam.videoRef])
+  }, [mode, settings, level, system, busy, cam.facing, cam.track, cam.videoRef, cam, previewScale])
 
   function startRecording() {
     const stream = cam.stream
@@ -300,8 +329,50 @@ export default function Camera() {
     else void shoot()
   }
 
-  const zoomRangeVals = zoomRange(cam.track)
-  const stopped = !!cam.error
+
+  function applyZoom(z: number) {
+    const clamped = Math.min(maxZoom, Math.max(minZoom, z))
+    if (opticalMax) cam.setZoom(clamped)
+    else setDigital(clamped)
+    setZoomReadout(clamped)
+    window.clearTimeout(pinchHide.current)
+    if (!pinch.current) pinchHide.current = window.setTimeout(() => setZoomReadout(null), 900)
+  }
+
+  function fingerGap(a: React.Touch, b: React.Touch) {
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+  }
+
+  /** Two fingers on the viewfinder zoom, the way the Camera app does. */
+  function onPinchStart(e: React.TouchEvent) {
+    if (system || !cam.stream || e.touches.length < 2) return
+    pinch.current = { dist: Math.max(1, fingerGap(e.touches[0], e.touches[1])), zoom: zoomNow }
+    pinchedAt.current = Date.now()
+    window.clearTimeout(holdTimer.current)
+    window.clearInterval(holdLoop.current)
+    window.clearTimeout(pinchHide.current)
+    setZoomReadout(zoomNow)
+  }
+
+  function onPinchMove(e: React.TouchEvent) {
+    const from = pinch.current
+    if (!from || e.touches.length < 2) return
+    e.preventDefault()
+    const next = Math.min(maxZoom, Math.max(minZoom, (from.zoom * fingerGap(e.touches[0], e.touches[1])) / from.dist))
+    pinchedAt.current = Date.now()
+    if (Math.abs(next - zoomNow) < 0.02) return
+    if (opticalMax) cam.setZoom(next)
+    else setDigital(next)
+    setZoomReadout(next)
+  }
+
+  function onPinchEnd() {
+    if (!pinch.current) return
+    pinch.current = null
+    pinchedAt.current = Date.now()
+    window.clearTimeout(pinchHide.current)
+    pinchHide.current = window.setTimeout(() => setZoomReadout(null), 900)
+  }
 
   return (
     <div
@@ -312,7 +383,8 @@ export default function Camera() {
       onTouchEnd={(e) => {
         const from = swipe.current
         swipe.current = null
-        if (!from || sheet) return
+        // A pinch ends with a finger in a different place than it started.
+        if (!from || sheet || Date.now() - pinchedAt.current < 400) return
         const dx = e.changedTouches[0].clientX - from.x
         const dy = Math.abs(e.changedTouches[0].clientY - from.y)
         if (dx > 70 && dy < 60) setScreen('library')
@@ -320,11 +392,20 @@ export default function Camera() {
     >
       <div
         className={`viewfinder ${cam.facing === 'user' && settings.mirrorFront ? 'mirror' : ''}`}
+        onTouchStart={onPinchStart}
+        onTouchMove={onPinchMove}
+        onTouchEnd={onPinchEnd}
         onClick={() => {
+          if (Date.now() - pinchedAt.current < 500) return
           if (!system && cam.stream && !recording) void shoot()
         }}
-        onPointerDown={() => {
+        onPointerDown={(e) => {
           if (system || !cam.stream || recording) return
+          if (!e.isPrimary) {
+            window.clearTimeout(holdTimer.current)
+            window.clearInterval(holdLoop.current)
+            return
+          }
           holdTimer.current = window.setTimeout(() => {
             holdLoop.current = window.setInterval(() => void shoot(), 260)
           }, 420)
@@ -338,7 +419,15 @@ export default function Camera() {
           window.clearInterval(holdLoop.current)
         }}
       >
-        <video ref={cam.videoRef} playsInline muted autoPlay hidden={system} />
+        <video
+          ref={cam.videoRef}
+          playsInline
+          muted
+          autoPlay
+          hidden={system}
+          style={mirrorHere ? { transform: `scaleX(-1) scale(${previewScale})` } : { transform: `scale(${previewScale})` }}
+        />
+        {zoomReadout != null && <span className="zoom-readout">{zoomReadout.toFixed(1)}x</span>}
 
         {system && (
           <button className="sheet-stage" onClick={() => openPhoneCamera()} aria-label="Open the iPhone camera">
@@ -468,13 +557,13 @@ export default function Camera() {
           </div>
         )}
 
-        {zoomRangeVals && (
+        {!system && (
           <div className="zoom-bar">
-            {ZOOMS.filter((z) => z <= Math.max(4, Math.ceil(zoomRangeVals[1]))).map((z) => (
+            {ZOOMS.filter((z) => z >= minZoom && z <= Math.max(4, Math.ceil(maxZoom))).map((z) => (
               <button
                 key={z}
-                className={`zoom ${Math.abs(cam.zoom - z) < 0.28 ? 'on' : ''}`}
-                onClick={() => cam.setZoom(Math.min(z, zoomRangeVals[1]))}
+                className={`zoom ${Math.abs(zoomNow - z) < 0.28 ? 'on' : ''}`}
+                onClick={() => applyZoom(z)}
                 aria-label={`Zoom ${z === 1 ? '1x' : z}`}
               >
                 {z === 1 ? '1x' : z}
